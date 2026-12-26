@@ -255,10 +255,15 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
 /* Vistas */
 .pub-home { display: grid; gap: var(--pub-s5); }
 .pub-home__ask, .pub-entry { overflow-wrap: anywhere; }
-.pub-doors { border-top: 1px solid var(--pub-line); }
-.pub-door { display: flex; align-items: center; justify-content: space-between; gap: var(--pub-s3); min-height: 3.5rem; border-bottom: 1px solid var(--pub-line); color: var(--pub-ink); font-weight: 600; text-decoration: none; }
-.pub-door:hover, .pub-now:hover .pub-news__name { text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.2em; }
-.pub-door > svg, .pub-now > svg:last-child { flex: none; color: var(--pub-control); }
+.pub-home__help { display: grid; gap: var(--pub-s3); }
+.pub-home__part { display: flex; align-items: center; gap: var(--pub-s2); }
+.pub-home__track { font-size: var(--pub-t-meta); color: var(--pub-ink-2); }
+.pub-home__track a { display: inline-block; padding-block: 0.6rem; font-weight: 600; }
+.pub-door { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--pub-s4); padding-block: var(--pub-s4); border-bottom: 1px solid var(--pub-line); color: var(--pub-ink); text-decoration: none; overflow-wrap: anywhere; }
+.pub-door > svg:first-child { color: var(--pub-blue); }
+.pub-door__sub { display: block; font-size: var(--pub-t-meta); line-height: 1.35; }
+.pub-door:hover .pub-news__name, .pub-now:hover .pub-news__name { text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.2em; }
+.pub-door > svg:last-child, .pub-now > svg:last-child { flex: none; color: var(--pub-control); }
 .pub-home__now { display: grid; gap: var(--pub-s3); align-content: start; margin-top: var(--pub-s4); }
 .pub-now { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--pub-s4); padding-block: var(--pub-s4); border-bottom: 1px solid var(--pub-line); color: var(--pub-ink); text-decoration: none; }
 .pub-now__sign { align-self: start; color: var(--pub-ink-2); }
