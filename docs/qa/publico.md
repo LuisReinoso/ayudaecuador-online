@@ -148,6 +148,13 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 - **Pasos:** al final de «Dónde hay ayuda», leer cómo funciona la lista y cómo agregar un centro. Pulsar «Registrar mi centro».
 - **Resultado esperado:** dice quién publica los lugares, cuándo dejan de salir y los pasos para agregar uno. El enlace abre el formulario para registrar un centro.
 
+## PUB-31 · Saber si un albergue sigue abierto
+
+- **Rol:** visitante
+- **Cubre:** `#donde-hay-ayuda`, `#albergues`
+- **Pasos:** abrir «Dónde hay ayuda» y elegir «Dónde dormir». Mirar la lista y abrir el grupo del final. Repetir en «Información», tema «Albergues».
+- **Resultado esperado:** los confirmados en los últimos 2 días van primero y dicen «Seguía abierto el…» con el día. Los demás van juntos al final, cerrados, con el número y la explicación de por qué están aparte. Ninguno desaparece.
+
 ## PUB-20 · Consultar mi pedido en privado
 
 - **Rol:** visitante

@@ -77,6 +77,7 @@ Compartidos por Donar y Mapa:
 - `ItemList`: nombre y dirección a la vista; horario, fecha, fuente y «Cómo llegar» al abrir.
 - `PlaceFilter`: «Cerca de mí» o provincia. La ubicación no sale del teléfono.
 - `MapPanel`: el mapa, con todos sus fallos contenidos.
+- `ShelterList`: los albergues. Primero los confirmados en 2 días («Seguía abierto el 25 de diciembre»); los demás, plegados al final con su porqué. Un aviso en cada fila hacía parecer vieja toda la lista.
 
 ## Portada, más abajo
 
