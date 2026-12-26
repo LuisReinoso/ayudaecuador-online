@@ -90,3 +90,17 @@ Los comprueba `tests/emergencias-del-25.test.ts`.
 - **`v-74`.** Lo publicaron Vistazo (12:48) y Teleamazonas (12:34). Los seis sectores en alerta no tienen orden de salir: el registro los nombra aparte.
 - **`a-75`.** El Universo (12:52) lo llama «plantel Atacames». El punto es el de la Unidad Educativa Fiscal Atacames en OpenStreetMap.
 - **Camas.** Es lo que había al mediodía del 26. Puede cambiar el mismo día.
+
+## Tarde del 26
+
+| Registro | Qué dice | Estado |
+|---|---|---|
+| `v-77` | Vía Guayaquil – Santa Elena, km 31: contraflujo por un socavón cerca de Chanduy | `paso_parcial` |
+| `v-78` | Montañita – Olón cerrada en Playa Bruja. Sale de `v-31`, que la tenía con un carril | `cerrada_total` |
+| `v-79` | Santa Elena – Ancón cerrada en el sector de Tambo | `cerrada_total` |
+| `v-22` | E20: se suma el recinto Timbre, con un solo carril | `paso_parcial` |
+| `v-76` | Atacames: los barrios con agua y personas atrapadas, y el oleaje en 2 de Abril | `vigente` |
+| `v-80` | Ciudad de Esmeraldas: viviendas en riesgo en Coquito Alto; dañadas en Aire Libre y Lucha de los Pobres | `vigente` |
+
+- **De quién es el dato.** Todo es del ECU 911. Lo de Santa Elena lo publicó Extra (13:57); lo de Esmeraldas, Teleamazonas (13:18). Metro Ecuador publicó lo mismo de Chanduy y Timbre.
+- **Sin punto.** Las notas nombran el tramo o el barrio, no un lugar exacto.
