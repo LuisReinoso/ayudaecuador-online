@@ -709,6 +709,19 @@ test('PUB-31 · Saber si un albergue sigue abierto', async ({ page, abrir }) => 
   }
   await abrir('donde-hay-ayuda');
   await expect(page.getByText(/^Seguía abierto el \d+ de \w+$/)).toBeVisible();
+
+  // Con muchos en el país, primero se elige la provincia
+  const muchos = Array.from({ length: 12 }, (_, n) => ({ ...albergue(`p-${n}`, `Refugio ${n}`, 3), ...(n < 4 ? { province: 'Guayas', city: 'Milagro' } : {}) }));
+  await page.route('**/api/public/reviewed', (r) => r.fulfill({ json: { generated_at: hace(0), items: muchos } }));
+  await page.reload();
+  const tabla = page.getByRole('table', { name: 'Albergues por provincia' });
+  await expect(tabla.getByRole('row').nth(1)).toContainText('Manabí');
+  await expect(page.getByText('Refugio 1', { exact: true })).toHaveCount(0);
+  await tabla.getByRole('button', { name: /^Guayas/ }).click();
+  await expect(page.getByRole('heading', { name: 'Lugares a donde puedes ir en Guayas' })).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Lugares a donde puedes ir en Guayas' }).getByRole('listitem')).toHaveCount(4);
+  await page.getByLabel('Provincia', { exact: true }).selectOption('');
+  await expect(tabla).toBeVisible();
 });
 
 test('PUB-20 · Consultar mi pedido en privado', async ({ page, abrir, context, vigilante }) => {
