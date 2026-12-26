@@ -343,7 +343,8 @@ app.set('trust proxy', process.env.TRUST_PROXY?.trim() || 'loopback, linklocal, 
 // Defensive HTTP security headers
 app.use((req: Request, res: Response, next: NextFunction) => {
   const isProd = process.env.NODE_ENV === 'production';
-  const scriptSrc = isProd ? "'self' 'unsafe-inline'" : "'self' 'unsafe-inline' 'unsafe-eval'";
+  // Solo en desarrollo: Vite inserta scripts en la página para recargar los cambios.
+  const scriptSrc = isProd ? "'self'" : "'self' 'unsafe-inline' 'unsafe-eval'";
   const connectSrc = isProd ? "'self'" : "'self' ws: wss:";
 
   res.setHeader(
@@ -860,7 +861,7 @@ app.get('/api/v1/openapi.json', (req, res) => {
       '/api/public/rain-forecast': {
         get: {
           summary: 'Lluvia prevista para hoy y mañana en cada cantón. Es un pronóstico, no una alerta oficial',
-          description: 'Datos de Open-Meteo (modelo ECMWF, CC BY 4.0), leídos como mucho cada 3 horas y clasificados con la tabla de lluvia diaria del INAMHI. `mm` son milímetros en el día. `level` es `medio`, `alto`, `muy_alto` o `null`; `null` es por debajo de medio y no significa que no haya peligro. `days` viene vacío si no hay un dato vigente y completo. No se debe mostrar después de `valid_until`.',
+          description: 'Datos de Open-Meteo (modelo ECMWF, CC BY 4.0), leídos como mucho cada 3 horas y clasificados con la tabla de lluvia diaria del INAMHI. `mm` son milímetros en el día. `parts` reparte el día en madrugada, mañana, tarde y noche, de 6 en 6 horas, o es `null` si no vino completo. `level` es `medio`, `alto`, `muy_alto` o `null`; `null` es por debajo de medio y no significa que no haya peligro. `days` viene vacío si no hay un dato vigente y completo. No se debe mostrar después de `valid_until`.',
           security: [],
           responses: { '200': { description: 'Hoy y mañana con sus cantones. Puede venir vacío.' } },
         },
@@ -6137,8 +6138,13 @@ app.get('/api/public/rain-forecast', async (_req, res) => {
   res.json(await loadRain());
 });
 
+const REOPENED_ROAD_MS = 48 * 3_600_000;
 app.get('/api/public/reviewed', (_req, res) => {
   const { items } = listIntakeItems({ curation_state: 'aprobado', include_discarded: false });
+  const now = Date.now();
+  // Una vía que se reabrió interesa unos días; después ya es la vía de siempre.
+  const reopened = (i: (typeof items)[number]) => i.category === 'via' && i.operational_status === 'habilitada'
+    && i.verification_tier !== 'por_confirmar' && now - Date.parse(i.last_confirmed_at) < REOPENED_ROAD_MS;
   // Una alerta que ya es emergencia sale en su propia lista. Si el equipo la cerró allí, no debe volver por aquí.
   const emergencies = new Set(listEmergencies({ includeUnvalidated: true }).map((e) => e.id));
   res.setHeader('Cache-Control', 'no-store');
@@ -6149,10 +6155,13 @@ app.get('/api/public/reviewed', (_req, res) => {
         (i.category === 'alerta' && ['vigente', 'en_monitoreo', 'escalada'].includes(i.operational_status) && !emergencies.has(i.id.replace(/^in_/, 'emg_'))) ||
         ((i.category === 'albergue' || i.category === 'acopio') && i.operational_status === 'activo') ||
         (i.category === 'necesidad' && i.operational_status === 'abierta') ||
-        (i.category === 'via' && ['cerrada', 'cerrada_total', 'paso_parcial'].includes(i.operational_status))
+        (i.category === 'via' && ['cerrada', 'cerrada_total', 'paso_parcial'].includes(i.operational_status)) ||
+        reopened(i)
       )
       .map((i) => {
-        const source = i.sources.find(({ url }) => {
+        // La nota que contó el cierre no prueba la reapertura: vale solo una fuente agregada al reabrirla.
+        const sources = reopened(i) ? i.sources.filter((s) => Date.parse(s.added_at) >= Date.parse(i.last_confirmed_at) - 600_000) : i.sources;
+        const source = sources.find(({ url }) => {
           try {
             const parsed = new URL(url);
             if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) return false;
@@ -6447,7 +6456,12 @@ app.post('/api/v1/auth/logout', async (req, res) => {
 
 app.get('/api/v1/auth/me', (req, res) => {
   const actor = resolveActor(req);
-  res.json({ role: actor.role, authenticated: actor.authenticated, source: actor.source, name: actor.name ?? null, sso: ssoConfigured(), centers: centersOf(actor) });
+  // Solo lo sabe quien puede resolverlo o pedir que se resuelva
+  const unencrypted = !encryptionEnabled && process.env.NODE_ENV === 'production' && ['super_admin', 'coordinator'].includes(actor.role);
+  res.json({
+    role: actor.role, authenticated: actor.authenticated, source: actor.source, name: actor.name ?? null, sso: ssoConfigured(), centers: centersOf(actor),
+    ...(unencrypted && { unencrypted }),
+  });
 });
 
 app.get('/api/v1/ontology/schema', (_req, res) => {
@@ -7440,7 +7454,7 @@ async function startServer() {
   app.listen(port, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${port}`);
     if (!encryptionEnabled) {
-      console.warn('[cifrado] Falta LOPDP_HMAC_KEY: los pedidos de ayuda se guardan SIN cifrar. Genera una con: openssl rand -hex 32');
+      console.error('[cifrado] Falta LOPDP_HMAC_KEY: los pedidos de ayuda se guardan SIN cifrar. Genera una con: openssl rand -hex 32');
       return;
     }
     // Se espera a que la versión nueva quede en firme: la anterior no sabe leer lo cifrado.

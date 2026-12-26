@@ -1,8 +1,10 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { CloudRain, House, Package, TrafficCone, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
-import { byDistance, useLayers, type LayerId } from '../data';
+import { byDistance, reopenedRoads, useLayers, useReviewed, type LayerId } from '../data';
 import { LoadError, Skeleton } from '../design/ui';
 import { ItemList } from '../ItemList';
+import { ShelterList } from '../ShelterList';
+import { ReopenedRoads } from '../ReopenedRoads';
 import { ReviewedStatus } from '../ReviewedStatus';
 import { useOnlineStatus } from '../../components/PWAInstallButton';
 import { MapPanel, useMapMode } from '../MapPanel';
@@ -46,6 +48,29 @@ function Legend() {
   );
 }
 
+function AlertLegend() {
+  return (
+    <div>
+      <ul className="pub-raincolors pub-raincolors--start" aria-label="Qué significa cada color">
+        <li><span className="pub-rain__key pub-rain--muy_alto" aria-hidden="true" /> Emergencia grave</li>
+        <li><span className="pub-rain__key pub-rain--alto" aria-hidden="true" /> Alerta en el cantón</li>
+        <li><span className="pub-rain__key pub-rain--medio" aria-hidden="true" /> Alerta para toda la provincia</li>
+      </ul>
+      <p className="pub-item__meta">Rojo: hay al menos una alerta grave. Sin color también puede haber riesgo.</p>
+    </div>
+  );
+}
+
+function ShelterLegend() {
+  return (
+    <ul className="pub-raincolors pub-raincolors--start" aria-label="Qué significa cada color">
+      <li><span className="pub-rain__key pub-shelters--many" aria-hidden="true" /> 4 albergues o más</li>
+      <li><span className="pub-rain__key pub-shelters--some" aria-hidden="true" /> 2 o 3 albergues</li>
+      <li><span className="pub-rain__key pub-shelters--one" aria-hidden="true" /> 1 albergue</li>
+    </ul>
+  );
+}
+
 /** Con un botón y no un enlace: el # ya dice en qué página está. */
 function toList() {
   const list = document.getElementById('mapa-lista');
@@ -55,6 +80,7 @@ function toList() {
 
 export default function Mapa({ near, initial, province, onProvince }: { near: Near; initial: Topic; province: string; onProvince: (p: string) => void }) {
   const layers = useLayers();
+  const reopenedAll = useReviewed().data?.reabiertas;
   const mapMode = useMapMode();
   const online = useOnlineStatus();
   const [topic, setTopic] = useState(initial);
@@ -64,6 +90,7 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
   const [selected, setSelected] = useState<string | null>(null);
 
   const spec = LAYERS.find((l) => l.id === active)!;
+  const List = active === 'albergues' ? ShelterList : ItemList;
   const layer = layers[active];
   const { items: all, failed, retry } = layer;
   const reviewed = active === 'albergues' || active === 'necesidades';
@@ -77,11 +104,14 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
     [all, province, near.at]
   );
   const hasPoints = !!sorted?.some((i) => i.point);
+  const zoned = !!sorted?.some((i) => i.zone || i.area);
   const offMap = hasPoints ? sorted!.filter((i) => !i.point).length : 0;
-  const summary = { vias: roadPoints, alertas: alertPoints, albergues: shelterPoints }[active as string];
-  const points = summary && sorted?.length ? summary(sorted, province) : null;
+  const summary = ({ vias: roadPoints, alertas: alertPoints, albergues: shelterPoints } as Partial<Record<LayerId, typeof roadPoints>>)[active];
+  const reopened = active === 'vias' ? reopenedRoads(reopenedAll, layers.vias.items).filter((i) => !province || i.provinces.includes(province)) : [];
+  const points = summary && sorted?.length ? summary(sorted, province, reopened.length) : null;
   const hiddenClosed = active === 'vias' && hasPoints ? sorted!.filter((i) => !i.point && i.state?.tone === 'danger').length : 0;
-  const notice = offMap > 0 && (
+  const byCanton = active === 'albergues' && !!sorted?.some((i) => i.city);
+  const notice = offMap > 0 && !byCanton && (
     <p className="pub-map__missing">
       <strong>
         {offMap} de {sorted!.length} no {offMap === 1 ? 'sale' : 'salen'} en el mapa{hiddenClosed > 0 && ` (${hiddenClosed} ${hiddenClosed === 1 ? 'cerrada' : 'cerradas'})`}.
@@ -101,8 +131,10 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
       onSelect={setSelected}
       label={`Mapa: ${spec.label.toLowerCase()}`}
       primaryAction
+      always
       startOpen={!resolveDataSaverActive()}
-      legend={active === 'vias' && hasPoints ? <Legend /> : undefined}
+      legend={active === 'vias' && hasPoints ? <Legend /> : active === 'alertas' && zoned ? <AlertLegend /> : byCanton ? <ShelterLegend /> : undefined}
+      byCanton={byCanton}
       notice={notice}
     />
   );
@@ -160,15 +192,21 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
             {spec.label}{province ? ` en ${province}` : near.at && hasPoints ? ' cerca de ti' : ''}
           </h2>
           {points && <KeyPoints points={points} />}
+          <ReopenedRoads items={reopened} />
           {!points && spec.note && !!sorted?.length && <p className="pub-item__meta pub-prose">{spec.note}</p>}
-          {(active === 'albergues' || active === 'necesidades') && !!sorted?.length && !hasPoints && <p className="pub-item__meta pub-prose">{NO_POINT}</p>}
+          {(active === 'albergues' || active === 'necesidades') && !!sorted?.length && !hasPoints && !byCanton && <p className="pub-item__meta pub-prose">{NO_POINT}</p>}
+          {mode !== 'none' && byCanton && (
+            <p className="pub-item__meta">
+              Toca un cantón pintado para ver sus albergues.{offMap > 0 && ` De ${offMap} no tenemos el punto exacto: búscalos por su dirección.`}
+            </p>
+          )}
           {mode !== 'none' && hasPoints && (
             <p className="pub-item__meta">
               {active === 'vias' ? 'La línea marca el tramo que nombra la fuente, no el punto exacto del daño.' : 'Al llegar, confirma con la dirección escrita.'}
             </p>
           )}
-          {mode !== 'none' && active === 'alertas' && sorted?.some((i) => i.zone || i.area) && <p className="pub-item__meta">Elige una alerta para ver su zona en el mapa.</p>}
-          {mode !== 'none' && province && <p className="pub-item__meta">Toca el mapa para saber en qué cantón y parroquia está un lugar.</p>}
+          {mode !== 'none' && active === 'alertas' && zoned && <p className="pub-item__meta">Toca un cantón pintado para ver sus alertas, o elige una de la lista para ver su zona.</p>}
+          {mode !== 'none' && province && !zoned && <p className="pub-item__meta">Toca el mapa para saber en qué cantón y parroquia está un lugar.</p>}
           {near.at && hasPoints && <p className="pub-item__meta">Distancia en línea recta. Por carretera puede ser más.</p>}
           {near.at && !hasPoints && !!sorted?.length && <p className="pub-item__meta">No podemos ordenarlos por cercanía. Elige tu provincia.</p>}
         </div>
@@ -177,7 +215,7 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
         {!sorted && !failed && (!reviewed || online) && <Skeleton rows={4} />}
         {sorted?.length === 0 && <p>{fallback ? `La copia disponible no tiene ${active === 'albergues' ? 'albergues' : 'pedidos'} registrados${province ? ` en ${province}` : ''}. Puede haber registros nuevos que aún no descargaste.` : spec.empty}</p>}
         {!!sorted?.length && (
-          <ItemList key={active + province} items={sorted} from={near.at} page={10} selected={selected} onSelect={setSelected} follow={mode === 'side'} warnOld={reviewed} actionsEnabled={!reviewed || online} />
+          <List key={active + province} items={sorted} from={near.at} page={10} selected={selected} onSelect={setSelected} follow={mode === 'side'} warnOld={reviewed} actionsEnabled={!reviewed || online} />
         )}
         {mode !== 'none' && hasPoints && (
           <p className="pub-item__meta">

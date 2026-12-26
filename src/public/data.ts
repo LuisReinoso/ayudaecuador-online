@@ -97,8 +97,12 @@ export interface Item {
   provinces: string[];
   /** Solo existe si la fuente trae coordenadas. Nunca se adivina a partir de una dirección. */
   point: Point | null;
+  /** Ciudad de un albergue: el mapa lo cuenta en su cantón. */
+  city?: string;
   /** Solo en alertas que nombran al menos una provincia. */
   zone?: Zone;
+  /** Alerta que el equipo marcó como crítica o urgente. */
+  severe?: boolean;
   /** Contornos que trae la propia alerta. Van de la menos a la más grave. */
   area?: Area[];
   /** Folio de una vía con tramo dibujado (src/data/roadStretches.ts). */
@@ -152,6 +156,10 @@ export function formatWhen(iso: string): string {
   const day = dayFmt.format(d);
   return `${day === dayFmt.format(new Date()) ? 'Hoy' : day}, ${hourFmt.format(d)}`;
 }
+
+const shortDayFmt = new Intl.DateTimeFormat('es-EC', { timeZone: TZ, day: 'numeric', month: 'long' });
+/** «25 de diciembre». */
+export const formatDay = (iso: string) => shortDayFmt.format(new Date(iso));
 
 export function formatAge(iso: string): string {
   const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
@@ -373,7 +381,7 @@ const readInamhiCheck = (body: any) => ({ checkedAt: Date.parse(body.checked_at 
 /** Sin una lectura en este tiempo no se puede decir que no hay alertas. */
 const INAMHI_CHECK_MS = 60 * 60_000;
 
-export interface RainDay { date: string; cantons: { province: string; canton: string; mm: number; level: RainLevel | null }[] }
+export interface RainDay { date: string; cantons: { province: string; canton: string; mm: number; level: RainLevel | null; parts?: number[] | null }[] }
 interface Rain { fetchedAt: string; validUntil: number; days: RainDay[] }
 const readRain = (body: any): Rain => ({
   fetchedAt: body.fetched_at ?? '',
@@ -422,6 +430,7 @@ const readBulletins = (body: any): Item[] =>
       provinces: b.media_tier === 'nacional' ? [] : [b.scope_label.split(', ').at(-1)!],
       point: null,
       state: b.severity === 'urgente' ? { tone: 'danger' as const, label: 'Urgente' } : undefined,
+      ...(b.severity === 'urgente' ? { severe: true } : {}),
       text: b.body,
       facts: [],
       at: b.published_at,
@@ -451,6 +460,7 @@ function alreadyOfficial(text: string, province: string): boolean {
 export function readReviewed(body: any): ReviewedData {
   if (!body || !Array.isArray(body.items)) throw new Error('Respuesta de registros inválida');
   const out: ReturnType<typeof readReviewed> = { centros: [], albergues: [], vias: [], alertas: [], necesidades: [] };
+  const reopened: Item[] = [];
   let valid = 0;
   for (const raw of body.items as any[]) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.curation_state !== 'string' || typeof raw.id !== 'string' || !raw.id || typeof raw.title !== 'string'
@@ -471,6 +481,7 @@ export function readReviewed(body: any): ReviewedData {
       id: i.id,
       title: i.title,
       sub: where,
+      ...(city ? { city } : {}),
       provinces: i.province ? [i.province] : [],
       point: Number.isFinite(i.latitude) && Number.isFinite(i.longitude) && i.latitude !== null ? { lat: i.latitude, lng: i.longitude } : null,
       state: i.verification_tier === 'por_confirmar' ? UNCONFIRMED : undefined,
@@ -488,6 +499,7 @@ export function readReviewed(body: any): ReviewedData {
         ...base,
         title: String(i.title).replace(/\s*\([^)]*\)$/, ''),
         ...(Array.isArray(i.help_types) ? { gives: i.help_types } : {}),
+        ...(i.city ? { city: i.city } : {}),
         action: { label: 'Buscar en Google Maps', href: searchUrl(`${where}, Ecuador`) },
       });
     } else if (i.category === 'acopio' && i.operational_status === 'activo') {
@@ -519,6 +531,9 @@ export function readReviewed(body: any): ReviewedData {
         ],
         route: i.route_ref,
       });
+    } else if (i.category === 'via' && i.operational_status === 'habilitada') {
+      // El título y el resumen pueden venir de cuando estaba cerrada: aquí solo va el lugar.
+      reopened.push({ ...base, title: i.address_or_ref || i.title.replace(/^(vía cerrada|paso habilitado|paso parcial):\s*/i, ''), sub: `${i.province}. ${formatWhen(at)}`, state: undefined, text: '' });
     } else if (i.category === 'necesidad' && i.operational_status === 'abierta') {
       const request = /^se (?:necesitan?|solicitan?|requieren?)\s+(.+)/i.exec(i.title.trim())?.[1];
       const donatable = have.split(',').some((part) => GOODS.test(part.trim()));
@@ -529,11 +544,11 @@ export function readReviewed(body: any): ReviewedData {
       else out.alertas.push({ ...base, sub: `${where}. ${formatWhen(at)}`, zone: alertZone(i.province, city) });
     } else if (i.category === 'alerta') {
       const national = i.province === 'Nacional';
-      out.alertas.push({ ...base, sub: `${national ? city : where}. ${formatWhen(at)}`, provinces: national ? [] : base.provinces, zone: alertZone(i.province, city) });
+      out.alertas.push({ ...base, sub: `${national ? city : where}. ${formatWhen(at)}`, provinces: national ? [] : base.provinces, zone: alertZone(i.province, city), ...(i.operational_status === 'escalada' ? { severe: true } : {}) });
     }
   }
   if (body.items.length && !valid) throw new Error('Registro público inválido');
-  return out;
+  return reopened.length ? { ...out, reabiertas: reopened } : out;
 }
 
 /* ---------- Capas ---------- */
@@ -597,6 +612,13 @@ export function useSituation(): Record<Exclude<LayerId, 'centros'>, Layer> {
     // Cada carga cambia estos valores y solo estos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roads.data, roads.failed, alerts.data, alerts.failed, reviewed.data, reviewed.failed, reviewed.savedAt, reviewed.fromCache, reviewed.storageFailed, reviewed.refreshing, bulletins, inamhi]);
+}
+
+/** Vías que ya se pueden pasar, lo más nuevo primero. Si otra lista todavía la da por afectada, no sale aquí. */
+export function reopenedRoads(reopened: Item[] | undefined, affected: Item[] | null): Item[] {
+  if (!affected) return [];
+  const known = new Set(affected.map((i) => seed(i.id)).filter(Boolean));
+  return (reopened ?? []).filter((i) => !known.has(seed(i.id))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
 export function useLayers(): Record<LayerId, Layer> {
