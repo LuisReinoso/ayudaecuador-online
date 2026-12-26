@@ -37,13 +37,13 @@ test('une las palabras que el PDF parte en trozos', () => {
 });
 
 test('un PDF sin esa tabla no inventa nada', () => {
-  assert.deepEqual(readBulletin([at(40, [20, 'Boletín del clima'], [200, '2026-12-24'])]), { shelters: [], announced: null });
-  assert.deepEqual(readBulletin([]), { shelters: [], announced: null });
+  assert.deepEqual(readBulletin([at(40, [20, 'Boletín del clima'], [200, '2026-12-24'])]), { shelters: [], announced: null, ready: [] });
+  assert.deepEqual(readBulletin([]), { shelters: [], announced: null, ready: [] });
 });
 
 test('separa los que faltan, los que cerraron y los que ya están', () => {
   const { shelters } = readBulletin([page]);
-  const result = compare(shelters, [
+  const result = compare({ shelters, ready: [] }, [
     published('1', 'Albergue en la Escuela Aurora (Convento)', 'Manabí', 'Chone'),
     published('2', 'Refugio Lucero (Balzar)', 'Guayas', 'Balzar'),
   ]);
@@ -54,9 +54,9 @@ test('separa los que faltan, los que cerraron y los que ya están', () => {
 
 test('un albergue ya cerrado en la web no se repite, y el que reabre no sale como cerrado', () => {
   const { shelters } = readBulletin([page]);
-  assert.equal(compare(shelters, [published('2', 'Refugio Lucero (Balzar)', 'Guayas', 'Balzar', 'cerrado_temporal')]).closed.length, 0);
+  assert.equal(compare({ shelters, ready: [] }, [published('2', 'Refugio Lucero (Balzar)', 'Guayas', 'Balzar', 'cerrado_temporal')]).closed.length, 0);
   const reopened = { ...shelters[2], status: 'abierto' as const };
-  assert.equal(compare([...shelters, reopened], [published('2', 'Refugio Lucero (Balzar)', 'Guayas', 'Balzar')]).closed.length, 0);
+  assert.equal(compare({ shelters: [...shelters, reopened], ready: [] }, [published('2', 'Refugio Lucero (Balzar)', 'Guayas', 'Balzar')]).closed.length, 0);
 });
 
 test('el mismo nombre en otra provincia es otro lugar', () => {
@@ -67,4 +67,22 @@ test('el mismo nombre en otra provincia es otro lugar', () => {
 test('el texto para revisar dice qué viene del boletín', () => {
   const [shelter] = readBulletin([page]).shelters;
   assert.equal(describeShelter(shelter), 'Albergue: Escuela Aurora\nAbierto desde el 2026-12-24, según el boletín. Acogía a 21 personas de 5 familias.');
+});
+
+test('dos albergues parecidos no se confunden, aunque uno ya esté cerrado en la web', () => {
+  const [base] = readBulletin([page]).shelters;
+  const cami = { ...base, province: 'Guayas', canton: 'Guayaquil', parish: 'Pascuales', name: 'Camí De Pascuales', status: 'cerrado' as const };
+  const other = published('34', 'Albergue municipal CAMI 29 y Oriente (Guayaquil)', 'Guayas', 'Guayaquil');
+  const same = (status: string) => published('32', 'Albergue municipal CAMI Pascuales (Guayaquil)', 'Guayas', 'Guayaquil', status);
+  assert.deepEqual(compare({ shelters: [cami], ready: [] }, [other, same('cerrado_temporal')]).closed, []);
+  assert.deepEqual(compare({ shelters: [cami], ready: [] }, [other, same('habilitada')]).closed.map((c) => c.item.id), ['32']);
+  // Si reabre, vuelve a salir como pendiente de publicar
+  assert.equal(compare({ shelters: [{ ...cami, status: 'abierto' }], ready: [] }, [other, same('cerrado_temporal')]).missing.length, 1);
+});
+
+test('el que cerró y está listo otra vez no sale como cerrado', () => {
+  const listed = [published('2', 'Refugio Lucero (Balzar)', 'Guayas', 'Balzar')];
+  assert.equal(compare(readBulletin([page]), listed).closed.length, 1);
+  const again = [...at(170, [20, 'Alojamientos Temporales Implementados']), ...at(190, [20, '1'], [40, 'Guayas Balzar Balzar'], [360, 'Refugio Lucero'], [560, '2026-12-20'])];
+  assert.equal(compare(readBulletin([[...page, ...again]]), listed).closed.length, 0);
 });

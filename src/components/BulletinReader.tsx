@@ -31,14 +31,15 @@ export default function BulletinReader({ onSent }: { onSent: () => void }) {
     try {
       const [{ readPdf }, res] = await Promise.all([import('../lib/readPdf'), fetch('/api/v1/intake?curation_state=aprobado')]);
       if (!res.ok) throw new Error('published');
-      const { shelters, announced } = readBulletin(await readPdf(pdf));
+      const bulletin = readBulletin(await readPdf(pdf));
+      const { shelters, announced } = bulletin;
       const open = shelters.filter((s) => s.status === 'abierto').length;
       if (!shelters.length) {
         setError('No pudimos leer una tabla de albergues en ese PDF. Funciona con el informe nacional de Gestión de Riesgos; algunos provinciales usan otro formato.');
         return;
       }
       const published = ((await res.json()).items ?? []).filter((i: { category: string }) => i.category === 'albergue');
-      setReading({ ...compare(shelters, published), announced, open });
+      setReading({ ...compare(bulletin, published), announced, open });
     } catch (err) {
       setError(err instanceof Error && err.message === 'published'
         ? 'No pudimos cargar los albergues publicados para comparar. Inténtalo otra vez.'

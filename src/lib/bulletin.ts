@@ -3,7 +3,7 @@ import { CITIES } from '../data/ecuadorCities';
 /** Un trozo de texto de la página, con su lugar. `y` crece hacia abajo. */
 export interface Piece { x: number; y: number; width: number; text: string }
 
-export type ShelterStatus = 'abierto' | 'cerrado' | 'listo';
+export type ShelterStatus = 'abierto' | 'cerrado';
 
 export interface BulletinShelter {
   /** Provincia y cantón como los escribe la web, o vacío si no se reconocen. */
@@ -26,6 +26,8 @@ export interface Bulletin {
   shelters: BulletinShelter[];
   /** Cuántos abiertos dice el propio boletín, para saber si se leyeron todos. */
   announced: number | null;
+  /** Los renglones de «implementados»: están listos, aunque todavía no reciban a nadie. */
+  ready: string[];
 }
 
 interface Line { y: number; pieces: Piece[]; text: string }
@@ -85,7 +87,8 @@ const count = (text: string | undefined) => (text && /^\d+$/.test(text) ? Number
 /** Lee la tabla de alojamientos temporales de un informe de situación. No adivina: lo que no se lee queda vacío. */
 export function readBulletin(pages: Piece[][]): Bulletin {
   const shelters: BulletinShelter[] = [];
-  let status: ShelterStatus | null = null;
+  const ready: string[] = [];
+  let status: ShelterStatus | 'listo' | null = null;
   let announced: number | null = null;
 
   for (const [index, pieces] of pages.entries()) {
@@ -102,7 +105,7 @@ export function readBulletin(pages: Piece[][]): Bulletin {
       if (/^\d+ asistencia humanitaria/.test(text)) status = null;
       const total = /se han activado ([\d ]+?) alojamientos temporales/.exec(text);
       if (total) announced = Number(total[1].replaceAll(' ', ''));
-      // Los «implementados» no traen tipo ni personas: están listos, pero no reciben a nadie todavía
+      if (status === 'listo') ready.push(text);
       if (!status || status === 'listo') continue;
 
       const at = line.pieces.findIndex((p, i) => TYPE.test(plain(p.text)) || TYPE.test(plain(join(line.pieces.slice(i, i + 3)))));
@@ -143,7 +146,7 @@ export function readBulletin(pages: Piece[][]): Bulletin {
       shelters.push({ ...row, name: name.sort((a, b) => a.y - b.y).map((n) => n.text).join(' ').replace(/[."\s]+$/, '').replace(/\s*"\s*/g, ' ').replace(/\s*-\s+/g, ' - ').trim() });
     }
   }
-  return { shelters, announced };
+  return { shelters, announced, ready };
 }
 
 export interface Published { id: string; title: string; address_or_ref: string | null; province: string; city: string; operational_status: string }
@@ -162,13 +165,15 @@ export function findPublished(shelter: BulletinShelter, published: Published[]):
   const place = new Set(plain(`${shelter.canton} ${shelter.parish}`).split(' '));
   const own = all.filter((w) => w.length > 2 && !NOISE.has(w) && !place.has(w));
   const name = own.length ? own : all;
-  let best: { item: Published; score: number } | null = null;
+  let best: { item: Published; score: number; exact: number } | null = null;
   for (const item of published) {
     if (plain(item.province) !== plain(shelter.province)) continue;
     const text = ` ${plain(`${item.title} ${item.address_or_ref ?? ''}`)} `;
     const score = name.filter((w) => text.includes(` ${w} `)).length / name.length;
     const near = !shelter.canton || cantonOf(item.city, item.province) === plain(shelter.canton);
-    if (score >= (near ? 0.5 : 1) && (!best || score > best.score)) best = { item, score };
+    // Con dos parecidos («CAMI Pascuales» y «CAMI 29 y Oriente») decide el nombre completo, con su parroquia
+    const exact = all.filter((w) => text.includes(` ${w} `)).length;
+    if (score >= (near ? 0.5 : 1) && (!best || score > best.score || (score === best.score && exact > best.exact))) best = { item, score, exact };
   }
   return best?.item ?? null;
 }
@@ -182,16 +187,21 @@ export interface Comparison {
   same: number;
 }
 
-export function compare(shelters: BulletinShelter[], published: Published[]): Comparison {
-  const active = published.filter((i) => i.operational_status !== 'cerrado_temporal');
-  const open = shelters.filter((s) => s.status === 'abierto').map((shelter) => ({ shelter, item: findPublished(shelter, active) }));
+export function compare({ shelters, ready }: Pick<Bulletin, 'shelters' | 'ready'>, published: Published[]): Comparison {
+  // Se busca también entre los cerrados: si no, uno ya cerrado se confundiría con otro parecido que sigue abierto
+  const isActive = (i: Published | null) => i !== null && i.operational_status !== 'cerrado_temporal';
+  const all = [...published].sort((a, b) => Number(isActive(b)) - Number(isActive(a)));
+  const open = shelters.filter((s) => s.status === 'abierto').map((shelter) => {
+    const item = findPublished(shelter, all);
+    return { shelter, item: isActive(item) ? item : null };
+  });
   const still = new Set(open.map((o) => o.item?.id));
   return {
     missing: open.filter((o) => !o.item).map((o) => o.shelter),
-    // Un lugar puede cerrar y volver a abrir: si está entre los abiertos, manda eso
-    closed: shelters.filter((s) => s.status === 'cerrado').flatMap((shelter) => {
-      const item = findPublished(shelter, active);
-      return item && !still.has(item.id) ? [{ shelter, item }] : [];
+    // Un lugar puede cerrar y volver a abrir o quedar listo otra vez: si está en esas tablas, no se da por cerrado
+    closed: shelters.filter((s) => s.status === 'cerrado' && !ready.some((line) => line.includes(plain(s.name)))).flatMap((shelter) => {
+      const item = findPublished(shelter, all);
+      return item && isActive(item) && !still.has(item.id) ? [{ shelter, item }] : [];
     }),
     same: open.filter((o) => o.item).length,
   };
