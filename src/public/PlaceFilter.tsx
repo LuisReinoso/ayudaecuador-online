@@ -1,5 +1,6 @@
 import { ChevronDown, LocateFixed } from 'lucide-react';
 import { Button, Field, FieldError } from './design/ui';
+import { track } from './measure';
 import type { Near } from './PublicApp';
 
 /** Provincia y «Cerca de mí», iguales en Donar y en el mapa. */
@@ -15,6 +16,7 @@ export function PlaceFilter({
         busy={near.busy}
         onClick={() => {
           if (near.busy) return;
+          track('filtrar_lugar', { tipo: 'cerca' });
           onProvince('');
           near.ask();
         }}
@@ -30,6 +32,7 @@ export function PlaceFilter({
               className="pub-input"
               value={province}
               onChange={(e) => {
+                track('filtrar_lugar', e.target.value ? { tipo: 'provincia', provincia: e.target.value } : { tipo: 'todo_el_pais' });
                 near.clear();
                 onProvince(e.target.value);
               }}

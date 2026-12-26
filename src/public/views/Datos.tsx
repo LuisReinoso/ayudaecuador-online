@@ -2,6 +2,7 @@ import { ArrowRight, Clock, Download } from 'lucide-react';
 import { formatWhen, useLayers } from '../data';
 import { byProvince, isStale, KINDS, newestOf, toCsv, type Records } from '../dataExport';
 import { Button, ButtonLink, LoadError, Notice, OutLink, Skeleton } from '../design/ui';
+import { track } from '../measure';
 import { ReviewedStatus } from '../ReviewedStatus';
 import { useOnlineStatus } from '../../components/PWAInstallButton';
 
@@ -10,6 +11,7 @@ const DAY = 24 * 3_600_000;
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function save(records: Records) {
+  track('descargar_datos', {});
   const url = URL.createObjectURL(new Blob([toCsv(records)], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
