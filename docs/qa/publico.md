@@ -114,8 +114,8 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 
 - **Rol:** visitante
 - **Cubre:** `#provincias`, `#datos`, `#quienes-somos`
-- **Pasos:** elegir Esmeraldas en «Tu provincia» y revisar sus vías. Elegir otra provincia, abrir la lista de cantones expuestos a El Niño y, en el celular, pulsar «Ver en el mapa». En «Datos», descargar la hoja. Abrir «Quiénes somos».
-- **Resultado esperado:** en Esmeraldas salen las mismas vías y alertas que en el mapa, también las que no tienen un punto, y debajo del mapa dice cuántas faltan en él. La provincia elegida cambia el resumen y muestra sus cantones y parroquias expuestos, según la Secretaría de Gestión de Riesgos. En el celular las alertas salen antes que el mapa, y el enlace lleva a él. Se descarga un CSV con filas. Las tres páginas abren.
+- **Pasos:** elegir Esmeraldas en «Tu provincia», mostrar todas sus vías y tocar una. Elegir otra provincia, abrir la lista de cantones expuestos a El Niño y, en el celular, pulsar «Ver en el mapa». En «Datos», descargar la hoja. Abrir «Quiénes somos».
+- **Resultado esperado:** el resumen dice cuántas alertas y vías hay y cuál es la más nueva. De cada lista se ven tres renglones, con un botón para ver las demás; el detalle y la fuente salen al tocar un renglón. En Esmeraldas salen las mismas vías y alertas que en el mapa, también las que no tienen un punto, y debajo del mapa dice cuántas faltan en él. La provincia elegida cambia el resumen y muestra sus cantones y parroquias expuestos, según la Secretaría de Gestión de Riesgos. En el celular las alertas salen antes que el mapa, y el enlace lleva a él. Se descarga un CSV con filas. Las tres páginas abren.
 
 ## PUB-13 · Pedir mis datos personales
 

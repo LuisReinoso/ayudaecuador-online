@@ -26,7 +26,7 @@ La idea visual son las **señales de carretera**: amarillo con negro para pedir 
 | `#datos` | Los mismos registros para medios e instituciones: resumen, descarga, cómo citar y API |
 | `#vias`, `#lluvia`, `#alertas`, `#albergues` | Abren `#mapa` con ese tema elegido |
 | `#necesidades` | El mismo mapa para quien quiere donar: lo que se necesita y los centros |
-| `#provincias` | Qué pasa en una provincia: alertas, vías y puntos de donación. En el teléfono, el mapa dibujado va después de las vías |
+| `#provincias` | Qué pasa en una provincia: alertas, vías y puntos de donación. Tres renglones por lista, de una línea cada uno; el detalle se abre al tocar. Una lista larga no se lee. En el teléfono, el mapa dibujado va después de las vías |
 | `#relevo` | Llevar pedidos de ayuda desde una zona sin señal. Los pasos de quien pide ayuda van plegados en `#ayuda`, no en la portada. `#relevo-…` es el código de un pedido |
 | `#quienes-somos` | Quiénes somos, de dónde salen los datos y contacto |
 
