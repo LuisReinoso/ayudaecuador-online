@@ -11,6 +11,7 @@ import { MapPanel, useMapMode } from '../MapPanel';
 import { alertPoints, roadPoints, shelterPoints } from '../keyPoints';
 import { KeyPoints } from '../KeyPointsTable';
 import { PlaceFilter } from '../PlaceFilter';
+import { track } from '../measure';
 import type { Near } from '../PublicApp';
 import { resolveDataSaverActive } from '../../lib/dataSaver';
 import { ECUADOR_PROVINCES } from '../../types/sitedeck';
@@ -154,6 +155,7 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
                     className="pub-sr"
                     checked={topic === id}
                     onChange={() => {
+                      if (id !== topic) track('cambiar_tema', { tema: id });
                       setTopic(id);
                       setSelected(null);
                     }}
@@ -179,7 +181,7 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
 
       {rainy && (
         <Suspense fallback={<Skeleton rows={4} />}>
-          <Lluvia province={province} onProvince={onProvince} side={mapMode === 'side'} onOpenAlerts={() => setTopic('alertas')} />
+          <Lluvia province={province} onProvince={onProvince} side={mapMode === 'side'} onOpenAlerts={() => { track('cambiar_tema', { tema: 'alertas' }); setTopic('alertas'); }} />
         </Suspense>
       )}
 

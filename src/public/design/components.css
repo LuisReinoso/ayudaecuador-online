@@ -50,6 +50,12 @@ html[data-theme='dark']:has(.pub) { background: #0d131d; }
 .pub-bar a { flex: 1; display: grid; justify-items: center; align-content: center; gap: 0.125rem; min-height: 4rem; color: var(--pub-ink-2); font-size: min(1rem, 4.4vw); line-height: 1.2; font-weight: 500; text-align: center; text-decoration: none; }
 .pub-bar a[aria-current] { color: var(--pub-blue); font-weight: 750; }
 .pub-bar a:focus-visible { outline-offset: -4px; }
+/* Permiso para medir: encima del menú de abajo, sin tapar la cabecera ni el 911. */
+.pub-ask { position: fixed; inset: auto 0 0; z-index: 9; border-top: 1px solid var(--pub-line); background: var(--pub-ground); }
+.pub-ask__in { display: grid; gap: var(--pub-s2); padding-block: var(--pub-s3); }
+.pub-ask__title { font-size: var(--pub-t-body); font-weight: 700; line-height: 1.3; }
+.pub-ask__text { color: var(--pub-ink-2); font-size: var(--pub-t-meta); line-height: 1.35; }
+.pub-ask__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pub-s2); }
 .pub-skip { position: absolute; left: 1rem; top: -6rem; z-index: 20; }
 .pub-skip:focus { top: 0.5rem; }
 .pub-offline { background: var(--pub-warn-tint); color: var(--pub-warn); font-weight: 600; font-size: var(--pub-t-meta); }
@@ -500,6 +506,7 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
   .pub-back { display: none; }
   .pub-bar { display: none; }
 }
+@media (min-width: 48rem) { .pub-ask__in { grid-template-columns: 1fr auto; align-items: center; gap: var(--pub-s5); } }
 @media (min-width: 70rem) { .pub-nav { gap: var(--pub-s5); } }
 @media (max-width: 1023px) {
   /* En el teléfono el mapa manda: los filtros en una fila que se desliza y el mapa enseguida. */
@@ -513,6 +520,7 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
 }
 @media (max-width: 63.99rem) {
   .pub--bar { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  .pub-ask { bottom: calc(4rem + env(safe-area-inset-bottom)); }
   .pub--bar .pub-item { scroll-margin-bottom: 6rem; }
 }
 
@@ -553,3 +561,5 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
   .pub *, .pub *::before, .pub *::after { animation: none !important; transition: none !important; }
 }
 html[data-motion='reduced'] :is(.pub, .pub *, .pub *::before, .pub *::after) { animation: none !important; transition: none !important; }
+/* Mientras se pregunta, deja sitio para llegar al final de la página. */
+.pub:has(.pub-ask) .pub-footer { padding-bottom: 14rem; }

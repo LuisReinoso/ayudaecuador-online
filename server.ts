@@ -326,6 +326,8 @@ import {
   availablePet, petAiEnabled, petSignals, reviewedPetImage, signalList,
 } from './server/reunificationPetAi.ts';
 
+import { analyticsCsp } from './src/lib/analyticsId.ts';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -345,17 +347,18 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   // Solo en desarrollo: Vite inserta scripts en la página para recargar los cambios.
   const scriptSrc = isProd ? "'self'" : "'self' 'unsafe-inline' 'unsafe-eval'";
   const connectSrc = isProd ? "'self'" : "'self' ws: wss:";
+  const analytics = analyticsCsp();
 
   res.setHeader(
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      `script-src ${scriptSrc}`,
+      `script-src ${scriptSrc}${analytics.script}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+      `img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org${analytics.img}`,
       "font-src 'self' data: https://fonts.gstatic.com",
       "worker-src 'self' blob:",
-      `connect-src ${connectSrc}`,
+      `connect-src ${connectSrc}${analytics.connect}`,
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
