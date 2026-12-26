@@ -19,8 +19,8 @@ const ZONE = { fill: '#f5a300', edge: '#7a4b00' };
 const LEVEL = { Minor: '#ffe08a', Moderate: '#ffcf4d', Severe: '#f08c00', Extreme: '#b3261e' };
 /** Gris azulado y ancho: se lee como carretera, no como el tramo cortado, que va en rojo o café encima. */
 const ROAD = '#5b6b7a';
-/** Cuántas alertas tiene un cantón. Los mismos colores de la lluvia; la leyenda va junto al mapa. */
-const COUNT = { wide: { color: '#ffd84a', opacity: 0.45 }, some: { color: '#f58a1c', opacity: 0.6 }, many: { color: '#c4161c', opacity: 0.6 } };
+/** Qué alertas tiene un cantón. Los mismos colores de la lluvia; la leyenda va junto al mapa. */
+const COUNT = { wide: { color: '#ffd84a', opacity: 0.45 }, some: { color: '#f58a1c', opacity: 0.6 }, severe: { color: '#c4161c', opacity: 0.6 } };
 /** Cuántos albergues tiene un cantón. En violeta: ni peligro, ni agua, ni los parques del mapa. */
 const SHELTERS = { wide: { color: '#a98bd0', opacity: 0.5 }, some: { color: '#7a4fb5', opacity: 0.6 }, many: { color: '#4d2485', opacity: 0.7 } };
 /** Más lejos, los puntos de los albergues taparían los cantones, que ya los cuentan. */
@@ -53,7 +53,8 @@ function cantonPopup({ canton, named, wide }: CantonAlerts, choose: (id: string)
   const name = document.createElement('strong');
   name.textContent = `Cantón ${canton}`;
   el.append(name);
-  const all = [...named, ...wide];
+  // Las graves primero: solo caben unas pocas
+  const all = [...named, ...wide].sort((a, b) => Number(!!b.severe) - Number(!!a.severe));
   // Si sobra una sola, ocupa lo mismo que decir que falta
   const shown = all.length > POPUP_ALERTS + 1 ? all.slice(0, POPUP_ALERTS) : all;
   for (const item of shown) {

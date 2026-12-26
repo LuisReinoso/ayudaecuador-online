@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { alertLevel, alertsByCanton, drawingRings, shelterLevel, sheltersByCanton } from '../src/public/alertMap.ts';
 import { EL_NINO_2026_RECORDS } from '../server/elNino2026Seed.ts';
 import { PROVINCES } from '../src/public/boundaries.ts';
-import type { Item } from '../src/public/data.ts';
+import { readReviewed, type Item } from '../src/public/data.ts';
 
 const dibujo = JSON.parse(fs.readFileSync('public/geo/cantones-dibujo.json', 'utf8'));
 const alerta = (id: string, provinces: string[], text: string): Item => ({
@@ -27,10 +27,17 @@ describe('mapa de alertas por cantón', () => {
     assert.deepEqual(cantones.get('Esmeraldas|Atacames')!.wide.map((i) => i.id), ['amplia']);
   });
 
-  it('el color más fuerte sale desde tres alertas que nombran el cantón', () => {
+  it('el color más fuerte sale con una sola alerta grave, no por la cantidad', () => {
     const tres = ['a', 'b', 'c'].map((id) => alerta(id, ['Manabí'], 'Manta'));
-    assert.equal(alertLevel(reparto(...tres.slice(1)).get('Manabí|Manta')!), 'some');
-    assert.equal(alertLevel(reparto(...tres).get('Manabí|Manta')!), 'many');
+    assert.equal(alertLevel(reparto(...tres).get('Manabí|Manta')!), 'some');
+    assert.equal(alertLevel(reparto({ ...alerta('evacuar', ['Manabí'], 'Portoviejo'), severe: true }).get('Manabí|Portoviejo')!), 'severe');
+    assert.equal(alertLevel(reparto({ ...alerta('amplia', ['Carchi'], ''), severe: true }).get('Carchi|Tulcán')!), 'severe');
+  });
+
+  it('una alerta es grave si el equipo la marcó «escalada»', () => {
+    const registro = { curation_state: 'aprobado', category: 'alerta', province: 'Manabí', city: 'Portoviejo', title: 'Evacuar' };
+    const { alertas } = readReviewed({ items: [{ ...registro, id: 'x', operational_status: 'escalada' }, { ...registro, id: 'y', operational_status: 'vigente' }] });
+    assert.deepEqual(alertas.map((i) => !!i.severe), [true, false]);
   });
 
   it('un aviso con contorno propio cuenta para sus provincias, y uno sin lugar no pinta nada', () => {

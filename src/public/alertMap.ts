@@ -6,14 +6,14 @@ import type { Item } from './data';
 /** Alertas de un cantón: las que lo nombran y las que cubren toda su provincia. */
 export interface CantonAlerts { province: string; canton: string; dpa: string; path: string; named: Item[]; wide: Item[] }
 
-export type AlertLevel = 'many' | 'some' | 'wide';
-/** Es cuántas hay, no qué tan graves son: casi ninguna fuente publica la gravedad. */
-export const alertLevel = (c: CantonAlerts): AlertLevel => (c.named.length >= 3 ? 'many' : c.named.length ? 'some' : 'wide');
+export type AlertLevel = 'severe' | 'some' | 'wide';
+/** El color más fuerte es para el peligro, no para la cantidad: basta una alerta grave. */
+export const alertLevel = ({ named, wide }: CantonAlerts): AlertLevel => ([...named, ...wide].some((i) => i.severe) ? 'severe' : named.length ? 'some' : 'wide');
 
 const NOWHERE: Parish['geometry'] = { type: 'MultiPolygon', coordinates: [] };
 
 /** Cuántos albergues conocemos en el cantón: cuatro o más, dos o tres, o uno. */
-export const shelterLevel = ({ named }: CantonAlerts): AlertLevel => (named.length >= 4 ? 'many' : named.length >= 2 ? 'some' : 'wide');
+export const shelterLevel = ({ named }: CantonAlerts): 'many' | 'some' | 'wide' => (named.length >= 4 ? 'many' : named.length >= 2 ? 'some' : 'wide');
 
 const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
