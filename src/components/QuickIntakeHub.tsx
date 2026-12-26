@@ -446,10 +446,7 @@ export function QuickIntakeHub({
     try {
       const { readPhoto } = await import('../lib/readPhoto');
       const { text, clear } = await readPhoto(flyerFile);
-      if (text) {
-        setOcrText((before) => (before.trim() ? `${before.trim()}\n${text}` : text).slice(0, 2000));
-        setShowExtras(true);
-      }
+      if (text) setOcrText((before) => (before.trim() ? `${before.trim()}\n${text}` : text).slice(0, 2000));
       setPhoto(!text ? 'empty' : clear ? 'clear' : 'blurry');
     } catch {
       setPhoto('failed');
@@ -1054,6 +1051,7 @@ export function QuickIntakeHub({
               {flyerPreview && photo === 'blurry' && <Notice tone="warn" live="status" title="La foto se lee mal">El texto trae errores. Corrígelo mirando la foto, o usa una más nítida.</Notice>}
               {flyerPreview && photo === 'empty' && <Notice tone="warn" live="status" title="No encontramos texto en la foto">Escríbelo tú en «Lo que dice el afiche».</Notice>}
               {flyerPreview && photo === 'failed' && <Notice tone="danger" live="alert" title="No pudimos leer la foto">Inténtalo otra vez o escribe el texto a mano.</Notice>}
+              {(flyerPreview || ocrText) && <TextAreaField rows={ocrText ? 8 : 2} label="Lo que dice el afiche" value={ocrText} onChange={(e) => setOcrText(e.target.value)} />}
 
               <details className="adm-more" open={showExtras} onToggle={(e) => setShowExtras(e.currentTarget.open)}>
                 <summary>Más datos (opcional)</summary>
@@ -1095,7 +1093,6 @@ export function QuickIntakeHub({
                   </div>
                   <TextField label="Teléfono público del centro" type="tel" value={publicContact} onChange={(e) => setPublicContact(e.target.value)} />
                   <TextAreaField rows={2} label="Texto completo de la publicación" hint="Si en X sale cortada." value={noteTweet} onChange={(e) => setNoteTweet(e.target.value)} />
-                  <TextAreaField rows={ocrText ? 8 : 2} label="Lo que dice el afiche" value={ocrText} onChange={(e) => setOcrText(e.target.value)} />
                 </div>
               </details>
 
