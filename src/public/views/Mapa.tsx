@@ -3,6 +3,7 @@ import { CloudRain, House, Package, TrafficCone, TriangleAlert, Users, type Luci
 import { byDistance, reopenedRoads, useLayers, useReviewed, type LayerId } from '../data';
 import { LoadError, Skeleton } from '../design/ui';
 import { ItemList } from '../ItemList';
+import { ShelterList } from '../ShelterList';
 import { ReopenedRoads } from '../ReopenedRoads';
 import { ReviewedStatus } from '../ReviewedStatus';
 import { useOnlineStatus } from '../../components/PWAInstallButton';
@@ -10,6 +11,7 @@ import { MapPanel, useMapMode } from '../MapPanel';
 import { alertPoints, roadPoints, shelterPoints } from '../keyPoints';
 import { KeyPoints } from '../KeyPointsTable';
 import { PlaceFilter } from '../PlaceFilter';
+import { track } from '../measure';
 import type { Near } from '../PublicApp';
 import { resolveDataSaverActive } from '../../lib/dataSaver';
 import { ECUADOR_PROVINCES } from '../../types/sitedeck';
@@ -89,6 +91,7 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
   const [selected, setSelected] = useState<string | null>(null);
 
   const spec = LAYERS.find((l) => l.id === active)!;
+  const List = active === 'albergues' ? ShelterList : ItemList;
   const layer = layers[active];
   const { items: all, failed, retry } = layer;
   const reviewed = active === 'albergues' || active === 'necesidades';
@@ -152,6 +155,7 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
                     className="pub-sr"
                     checked={topic === id}
                     onChange={() => {
+                      if (id !== topic) track('cambiar_tema', { tema: id });
                       setTopic(id);
                       setSelected(null);
                     }}
@@ -177,7 +181,7 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
 
       {rainy && (
         <Suspense fallback={<Skeleton rows={4} />}>
-          <Lluvia province={province} onProvince={onProvince} side={mapMode === 'side'} onOpenAlerts={() => setTopic('alertas')} />
+          <Lluvia province={province} onProvince={onProvince} side={mapMode === 'side'} onOpenAlerts={() => { track('cambiar_tema', { tema: 'alertas' }); setTopic('alertas'); }} />
         </Suspense>
       )}
 
@@ -213,7 +217,7 @@ export default function Mapa({ near, initial, province, onProvince }: { near: Ne
         {!sorted && !failed && (!reviewed || online) && <Skeleton rows={4} />}
         {sorted?.length === 0 && <p>{fallback ? `La copia disponible no tiene ${active === 'albergues' ? 'albergues' : 'pedidos'} registrados${province ? ` en ${province}` : ''}. Puede haber registros nuevos que aún no descargaste.` : spec.empty}</p>}
         {!!sorted?.length && (
-          <ItemList key={active + province} items={sorted} from={near.at} page={10} selected={selected} onSelect={setSelected} follow={mode === 'side'} warnOld={reviewed} actionsEnabled={!reviewed || online} />
+          <List key={active + province} items={sorted} from={near.at} page={10} selected={selected} onSelect={setSelected} follow={mode === 'side'} warnOld={reviewed} actionsEnabled={!reviewed || online} />
         )}
         {mode !== 'none' && hasPoints && (
           <p className="pub-item__meta">

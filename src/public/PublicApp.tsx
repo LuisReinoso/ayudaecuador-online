@@ -14,6 +14,9 @@ import DondeHayAyuda from './views/DondeHayAyuda';
 import Donar from './views/Donar';
 import Home from './views/Home';
 import About from './views/About';
+import { GA_ID } from '../lib/analyticsId';
+import MeasureAsk from './MeasureAsk';
+import { isSilent, pause, readPermission, savePermission, trackClick, trackPage } from './measure';
 import ReportForm from './views/ReportForm';
 import Seguimiento from './views/Seguimiento';
 import Mapa, { type Topic } from './views/Mapa';
@@ -94,6 +97,7 @@ export default function PublicApp({ view, packet }: { view: PublicView; packet?:
   const { serverKey } = useRelay();
   useRelayDelivery();
   const [privacy, setPrivacy] = useState(false);
+  const [measure, setMeasure] = useState(readPermission);
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const dark = prefs.theme === 'dark';
@@ -102,6 +106,11 @@ export default function PublicApp({ view, packet }: { view: PublicView; packet?:
   const [province, setProvince] = useState('');
   // Al llenar un formulario no hay menú abajo: le quitaría espacio al teclado y sería fácil salirse sin querer.
   const writing = view === 'ayuda' || view === 'reportar';
+
+  const answer = (value: 'si' | 'no') => {
+    savePermission(value);
+    setMeasure(value);
+  };
 
   const focusHeading = () => main.current?.querySelector('h1')?.focus({ preventScroll: true });
 
@@ -114,6 +123,16 @@ export default function PublicApp({ view, packet }: { view: PublicView; packet?:
     window.scrollTo(0, 0);
     focusHeading();
   }, [view]);
+
+  useEffect(() => { trackPage(view, PUBLIC_VIEWS[view]); }, [view, measure]);
+  useEffect(() => {
+    document.addEventListener('click', trackClick, true);
+    return () => {
+      document.removeEventListener('click', trackClick, true);
+      // El panel y la búsqueda de personas no se miden.
+      pause();
+    };
+  }, []);
 
   useEffect(() => {
     // El proveedor escribe su color en el mismo ciclo; este va después.
@@ -184,6 +203,9 @@ export default function PublicApp({ view, packet }: { view: PublicView; packet?:
                 <li><button type="button" className="pub-link" onClick={() => setPrivacy(true)}>Tus datos y derechos</button></li>
                 <li><a className="pub-link" href="#privacidad">Privacidad</a></li>
                 <li><a className="pub-link" href="#terminos">Términos de uso</a></li>
+                {GA_ID && measure && (
+                  <li><button type="button" className="pub-link" onClick={() => answer(measure === 'si' ? 'no' : 'si')}>{measure === 'si' ? 'No contar mis visitas' : 'Permitir contar mis visitas'}</button></li>
+                )}
               </FooterGroup>
             </nav>
             <div className="pub-footer__end">
@@ -195,6 +217,8 @@ export default function PublicApp({ view, packet }: { view: PublicView; packet?:
             </div>
           </div>
         </footer>
+        {/* No sale en los formularios: ahí nada debe distraer. */}
+        {GA_ID && measure === null && !writing && !isSilent(view) && <MeasureAsk onAnswer={answer} />}
         {!writing && (
           <nav className="pub-bar" aria-label="Menú">
             {BAR.map(([v, name, Icon]) => (
