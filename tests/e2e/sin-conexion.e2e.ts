@@ -561,7 +561,7 @@ test.describe('con la app instalada en el teléfono', () => {
     await abrir('donde-hay-ayuda');
     const elegir = (que: string) => page.getByRole('group', { name: 'Qué necesitas' }).locator('label', { hasText: que }).click();
     const albergues = page.getByRole('region', { name: 'Dónde dormir' }).getByRole('listitem');
-    const filas = async () => (await albergues.getByRole('heading', { level: 3 }).allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+    const filas = async () => (await albergues.locator('.pub-item__title').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
     const aviso = page.getByText('Ves la última lista disponible');
     const buscarCerca = async () => {
       await elegir('Dónde dormir');
@@ -584,6 +584,9 @@ test.describe('con la app instalada en el teléfono', () => {
     // La copia sirve para llegar: los mismos albergues, en el mismo orden, con su dirección, su distancia y su fecha.
     await buscarCerca();
     expect(await filas()).toEqual(conSenal);
+    // Sin detalle que abrir, la dirección completa va en la fila
+    await expect(albergues.first()).toContainText(', Manabí');
+    await expect(albergues.first()).toContainText(/ km/);
     await expect(albergues.locator('time')).toHaveCount(conSenal.length);
     await expect(albergues.getByRole('button')).toHaveCount(0);
     await expect(aviso).toBeVisible();
@@ -592,7 +595,7 @@ test.describe('con la app instalada en el teléfono', () => {
     if (info.project.name === 'celular') await page.getByRole('button', { name: 'Ver mapa' }).click();
     await expect(page.getByRole('region', { name: 'Mapa: dónde hay ayuda' }).locator('.pub-pin--center').first()).toBeVisible();
     await elegir('Salud');
-    await expect(page.getByRole('region', { name: 'Dónde hay atención de salud' }).getByRole('listitem').first()).toContainText('un lugar donde dormir');
+    await expect(page.getByRole('region', { name: 'Dónde hay atención de salud' }).getByRole('listitem').first()).toContainText('Albergue.');
     // Sin albergues en una provincia no se afirma que no los hay: solo que la copia no los tiene.
     await elegir('Dónde dormir');
     await page.getByLabel('Provincia', { exact: true }).selectOption('Galápagos');
@@ -611,7 +614,7 @@ test.describe('con la app instalada en el teléfono', () => {
     await abrir('donde-hay-ayuda');
     await buscarCerca();
     const { body } = await app.api('GET', '/api/public/reviewed');
-    const lleno = body.items.find((i: { category: string; title: string }) => i.category === 'albergue' && conSenal[0].startsWith(i.title.replace(/\s*\([^)]*\)$/, '')));
+    const lleno = body.items.find((i: { category: string; title: string }) => i.category === 'albergue' && i.title.replace(/\s*\([^)]*\)$/, '').toLowerCase().endsWith(conSenal[0].toLowerCase()));
     const cambio = await app.api('POST', `/api/v1/intake/${lleno.id}/action`, {
       rol: 'coordinator', body: { action: 'update_status', operational_status: 'saturado', double_confirmed: true },
     });
@@ -634,7 +637,7 @@ test.describe('con la app instalada en el teléfono', () => {
     await abrir();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     await abrir('donde-hay-ayuda');
-    const lugares = page.getByRole('region', { name: 'Lugares a donde puedes ir' }).getByRole('listitem');
+    const lugares = page.getByRole('region', { name: 'Lugares a donde puedes ir' }).locator('tbody tr, li');
     const faltan = page.getByText('No pudimos cargar todos los lugares');
     await expect(lugares.first()).toBeVisible();
     await context.setOffline(true);
@@ -660,14 +663,14 @@ test.describe('con la app instalada en el teléfono', () => {
     await abrir('albergues');
     const albergue = page.getByRole('region', { name: 'Albergues', exact: true }).getByRole('listitem').first();
     await expect(albergue).toBeVisible();
-    const resumen = await albergue.getByRole('heading', { level: 3 }).innerText();
+    const nombre = await albergue.locator('.pub-item__title').innerText();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByText('Sin conexión. Ves lo último que se guardó.')).toBeVisible();
     await expect(albergue).toBeVisible();
-    await expect(albergue.getByRole('heading', { level: 3 })).toHaveText(resumen, { useInnerText: true });
+    await expect(albergue.locator('.pub-item__title')).toHaveText(nombre, { useInnerText: true });
     await expect(albergue.getByRole('button')).toHaveCount(0);
 
     await page.evaluate(() => { window.location.hash = 'necesidades'; });

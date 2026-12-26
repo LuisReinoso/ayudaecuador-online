@@ -708,7 +708,7 @@ test('PUB-31 · Saber si un albergue sigue abierto', async ({ page, abrir }) => 
     await expect(page.getByText('pueden seguir así, pero nadie lo ha vuelto a confirmar')).toBeVisible();
   }
   await abrir('donde-hay-ayuda');
-  await expect(page.getByText(/^Seguía abierto el \d+ de \w+$/)).toBeVisible();
+  await expect(page.getByText(/^Abierto al \d+ de \w+$/)).toBeVisible();
 
   // Con muchos en el país, primero se elige la provincia
   const muchos = Array.from({ length: 12 }, (_, n) => ({ ...albergue(`p-${n}`, `Refugio ${n}`, 3), ...(n < 4 ? { province: 'Guayas', city: 'Milagro' } : {}) }));
