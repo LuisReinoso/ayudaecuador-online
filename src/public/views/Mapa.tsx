@@ -50,11 +50,11 @@ function AlertLegend() {
   return (
     <div>
       <ul className="pub-raincolors pub-raincolors--start" aria-label="Qué significa cada color">
-        <li><span className="pub-rain__key pub-rain--muy_alto" aria-hidden="true" /> 3 alertas o más</li>
-        <li><span className="pub-rain__key pub-rain--alto" aria-hidden="true" /> 1 o 2 alertas</li>
+        <li><span className="pub-rain__key pub-rain--muy_alto" aria-hidden="true" /> Emergencia grave</li>
+        <li><span className="pub-rain__key pub-rain--alto" aria-hidden="true" /> Alerta en el cantón</li>
         <li><span className="pub-rain__key pub-rain--medio" aria-hidden="true" /> Alerta para toda la provincia</li>
       </ul>
-      <p className="pub-item__meta">El color dice cuántas alertas hay, no qué tan graves son. Sin color también puede haber riesgo.</p>
+      <p className="pub-item__meta">Rojo: hay al menos una alerta grave. Sin color también puede haber riesgo.</p>
     </div>
   );
 }

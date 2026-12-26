@@ -99,6 +99,8 @@ export interface Item {
   point: Point | null;
   /** Solo en alertas que nombran al menos una provincia. */
   zone?: Zone;
+  /** Alerta que el equipo marcó como crítica o urgente. */
+  severe?: boolean;
   /** Contornos que trae la propia alerta. Van de la menos a la más grave. */
   area?: Area[];
   /** Folio de una vía con tramo dibujado (src/data/roadStretches.ts). */
@@ -422,6 +424,7 @@ const readBulletins = (body: any): Item[] =>
       provinces: b.media_tier === 'nacional' ? [] : [b.scope_label.split(', ').at(-1)!],
       point: null,
       state: b.severity === 'urgente' ? { tone: 'danger' as const, label: 'Urgente' } : undefined,
+      ...(b.severity === 'urgente' ? { severe: true } : {}),
       text: b.body,
       facts: [],
       at: b.published_at,
@@ -529,7 +532,7 @@ export function readReviewed(body: any): ReviewedData {
       else out.alertas.push({ ...base, sub: `${where}. ${formatWhen(at)}`, zone: alertZone(i.province, city) });
     } else if (i.category === 'alerta') {
       const national = i.province === 'Nacional';
-      out.alertas.push({ ...base, sub: `${national ? city : where}. ${formatWhen(at)}`, provinces: national ? [] : base.provinces, zone: alertZone(i.province, city) });
+      out.alertas.push({ ...base, sub: `${national ? city : where}. ${formatWhen(at)}`, provinces: national ? [] : base.provinces, zone: alertZone(i.province, city), ...(i.operational_status === 'escalada' ? { severe: true } : {}) });
     }
   }
   if (body.items.length && !valid) throw new Error('Registro público inválido');
