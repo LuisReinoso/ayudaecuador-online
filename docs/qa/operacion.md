@@ -121,3 +121,9 @@ Cómo se usan: [README](README.md).
 - **Rol:** coordinación
 - **Pasos:** enviar a la cola un registro con provincia escrita y un punto en el mapa. Abrirlo en «Por revisar» y pulsar «Quitar punto».
 - **Resultado esperado:** antes de aprobar se ve «Punto en el mapa» con un enlace al lugar. Al quitar el punto desaparece de la ficha y del registro en el servidor.
+
+## OPE-21 · Leer un boletín en PDF
+
+- **Rol:** coordinación
+- **Pasos:** en «Agregar», elegir el PDF del informe nacional de Gestión de Riesgos. Quitar la marca de un albergue, pegar el enlace del boletín y pulsar «Enviar a revisión».
+- **Resultado esperado:** el archivo no sale del equipo. La pantalla dice cuántos albergues leyó y avisa si el boletín anuncia otra cantidad. Muestra los que cerraron y siguen publicados, y los abiertos que faltan. Solo los marcados llegan a «Por revisar», cada uno con el enlace a su página del boletín. Nada se publica sin aprobación.
