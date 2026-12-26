@@ -532,7 +532,14 @@ test('PUB-12 · Información para todos', async ({ page, abrir }) => {
   await expect(page.getByRole('list', { name: 'Resumen de Manabí' })).toBeVisible();
   // Las vías y alertas que revisó el equipo también cuentan, aunque no tengan un punto en el mapa
   await page.getByLabel('Provincia', { exact: true }).selectOption('Esmeraldas');
-  await expect(page.locator('#vias').getByRole('heading', { name: /Camarones/ }).first()).toBeVisible();
+  // Salen tres renglones y el resto a pedido; el detalle, al tocar uno
+  await expect(page.locator('#vias-lista > li')).toHaveCount(3);
+  await page.locator('#vias').getByRole('button', { name: /^Mostrar todas/ }).click();
+  const camarones = page.locator('#vias-lista > li').filter({ has: page.getByRole('heading', { name: /Camarones/ }) }).first();
+  await expect(camarones.getByRole('heading')).toBeVisible();
+  await expect(camarones.getByRole('link', { name: /otra pestaña/ })).toBeHidden();
+  await camarones.getByRole('heading').click();
+  await expect(camarones.getByRole('link', { name: /otra pestaña/ })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Resumen de Esmeraldas' }).getByText(/^\d+ vías afectadas$/)).toBeVisible();
   await expect(page.getByText(/no salen? en este mapa porque la fuente no da el lugar exacto/)).toBeVisible();
   await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
