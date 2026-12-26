@@ -6,13 +6,13 @@ Vale para `src/public/` y para el panel del equipo (`src/AdminApp.tsx`), que usa
 
 ## Principios
 
-1. **La portada primero pregunta.** La primera pantalla tiene tres acciones, dos entradas más discretas (dónde hay ayuda y consultar mi pedido) y el 911. Enseguida, cómo está la situación. Cada enlace sale una sola vez.
+1. **La portada primero pregunta.** Tiene las dos partes del menú, con los mismos nombres: Ayuda e Información. En Ayuda hay una sola acción principal, «Necesito ayuda»; dónde hay ayuda, donar y reportar van en renglones iguales, y consultar un pedido es una línea al final, para quien ya pidió. El 911 está siempre arriba. Cada enlace sale una sola vez.
 2. **Una decisión a la vez.** Una pantalla, una acción principal. Los detalles se abren al tocarlos.
 3. **La letra manda.** La jerarquía sale del tamaño y del peso, no de cajas ni adornos.
 4. **Sin señal también sirve.** Todo funciona como lista. El mapa es un extra y nunca puede romper la página.
 5. **Decir solo lo que sabemos.** Cada dato lleva su fecha y su fuente. Si falta algo, se dice.
 
-La idea visual son las **señales de carretera**: amarillo con negro para pedir ayuda, azul para donar, blanco para reportar. Van planos, sin borde interior ni flecha.
+La idea visual son las **señales de carretera**: amarillo con negro para pedir ayuda, que es la única señal grande de la portada. Van planos, sin borde interior ni flecha.
 
 ## Pantallas
 
