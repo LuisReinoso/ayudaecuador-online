@@ -732,3 +732,50 @@ test('OPE-21 · Leer un boletín en PDF', async ({ page, app, abrir, entrar }) =
     sources: [{ url: 'https://example.org/informe.pdf#page=1&fila=2' }],
   });
 });
+
+test('OPE-22 · Leer el texto de la foto de un afiche', async ({ page, app, abrir, entrar }) => {
+  const foto = async (html: string) => {
+    const hoja = await page.context().newPage();
+    await hoja.setViewportSize({ width: 1000, height: 700 });
+    await hoja.setContent(`<body style="margin:60px;font:44px/1.5 sans-serif;color:#111;background:#fff">${html}</body>`);
+    const buffer = await hoja.screenshot({ type: 'png' });
+    await hoja.close();
+    return { name: 'afiche.png', mimeType: 'image/png', buffer };
+  };
+  const fuera: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST') fuera.push(new URL(r.url()).pathname); });
+  const conPermiso = new Set<string>();
+  const sinPermiso = new Set<string>();
+  page.context().on('response', (r) => {
+    const { pathname } = new URL(r.url());
+    (r.headers()['content-security-policy']?.includes('wasm-unsafe-eval') ? conPermiso : sinPermiso).add(pathname);
+  });
+
+  const elegir = page.locator('input[type=file][accept^="image/jpeg"]');
+  await entrar('coordinator');
+  await abrir('reportes');
+  await page.getByRole('tab', { name: 'Agregar' }).click();
+  await elegir.setInputFiles(await foto('Centro de acopio en Portoviejo<br>Reciben agua y frazadas<br>De ocho a cinco de la tarde'));
+  await page.getByRole('button', { name: 'Leer el texto de la foto' }).click();
+  const texto = page.getByLabel('Lo que dice el afiche', { exact: true });
+  await expect(texto).toHaveValue(/Centro de acopio en Portoviejo\nReciben agua y frazadas/, { timeout: 30_000 });
+  await expect(page.getByText('Revisa «Lo que dice el afiche»')).toBeVisible();
+  // El permiso para ejecutar el lector va solo en su archivo, nunca en la página
+  expect([...conPermiso]).toEqual([expect.stringMatching(/^\/assets\/worker\.min-[\w-]+\.js$/)]);
+  expect(sinPermiso).toContain('/');
+  expect(fuera.filter((r) => !r.includes('/auth/'))).toEqual([]);
+
+  await page.getByLabel('Enlace, mensaje o lugar').fill('Acopio inventado del afiche');
+  await page.getByRole('button', { name: 'Enviar a revisión', exact: true }).click();
+  await expect.poll(async () => {
+    const { body } = await app.api('GET', '/api/v1/intake?curation_state=en_cola', { rol: 'coordinator' });
+    return body.items.find((i: { title: string }) => i.title === 'Acopio inventado del afiche')?.ocr_text ?? '';
+  }).toContain('Reciben agua y frazadas');
+
+  // Una foto sin letras no llena nada
+  await page.getByRole('tab', { name: 'Agregar' }).click();
+  await elegir.setInputFiles(await foto(''));
+  await page.getByRole('button', { name: 'Leer el texto de la foto' }).click();
+  await expect(page.getByText('No encontramos texto en la foto')).toBeVisible({ timeout: 30_000 });
+  await expect(texto).toHaveValue('');
+});

@@ -524,7 +524,7 @@ export function createIntakeReport(input: {
     items_or_capacity: null,
     alternate_route: null,
     flyer_image_data_url: input.flyer_image_data_url || null,
-    ocr_text: input.ocr_text?.trim().slice(0, 2000) || null,
+    ocr_text: redactSensitiveData(input.ocr_text?.trim() ?? '').sanitized.slice(0, 2000) || null,
     text_incomplete: looksTruncated,
     noise_flag: noiseFlag,
     redacted_flags: red.flags.filter((f) => f !== 'telefono_oculto'),

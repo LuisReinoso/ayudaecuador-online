@@ -341,6 +341,9 @@ app.disable('x-powered-by');
 // no puede inventar X-Forwarded-For para saltarse los límites. TRUST_PROXY permite sumar otros rangos.
 app.set('trust proxy', process.env.TRUST_PROXY?.trim() || 'loopback, linklocal, uniquelocal');
 
+// El lector de fotos ejecuta WebAssembly. El permiso va solo en su archivo: la página y el resto siguen sin él.
+const PHOTO_READER = /^\/assets\/worker\.min-[\w-]+\.js$/;
+
 // Defensive HTTP security headers
 app.use((req: Request, res: Response, next: NextFunction) => {
   const isProd = process.env.NODE_ENV === 'production';
@@ -348,12 +351,13 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   const scriptSrc = isProd ? "'self'" : "'self' 'unsafe-inline' 'unsafe-eval'";
   const connectSrc = isProd ? "'self'" : "'self' ws: wss:";
   const analytics = analyticsCsp();
+  const wasm = PHOTO_READER.test(req.path) ? " 'wasm-unsafe-eval'" : '';
 
   res.setHeader(
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      `script-src ${scriptSrc}${analytics.script}`,
+      `script-src ${scriptSrc}${wasm}${analytics.script}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       `img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org${analytics.img}`,
       "font-src 'self' data: https://fonts.gstatic.com",
