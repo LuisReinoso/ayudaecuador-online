@@ -27,6 +27,21 @@ describe('albergues abiertos del informe oficial', { timeout: 60000 }, () => {
     assert.equal(total, 2043 - 8 - 106);
   });
 
+  it('lo que está listo sin abrir pide preguntar antes, y lo cerrado no sale como activo', async () => {
+    const server = await startTestServer();
+    try {
+      const items = (await jsonFetch(`${server.baseUrl}/api/v1/intake?curation_state=aprobado`)).body.items as any[];
+      const publico = (id: string) => items.find((i) => i.id === `in_seed_${id}`);
+      for (const id of ['a-20', 'a-21', 'a-31']) {
+        assert.equal(publico(id).verification_tier, 'por_confirmar', id);
+        assert.match(publico(id).summary, /no lo da por abierto\. Pregunta en el municipio antes de ir/, id);
+      }
+      assert.notEqual(publico('a-32')?.operational_status, 'activo');
+    } finally {
+      await server.stop();
+    }
+  });
+
   it('cada parroquia existe y es de su provincia', async () => {
     for (const r of ALBERGUES_OFICIALES) {
       const { features } = JSON.parse(await fs.readFile(`public/geo/parroquias/${r.dpa_canton!.slice(0, 2)}.geojson`, 'utf8'));
