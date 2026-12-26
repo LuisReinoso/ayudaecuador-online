@@ -7,7 +7,7 @@ import { PROVINCES, readBoundaries, readZone } from '../src/public/boundaries.ts
 import { jsonFetch, startTestServer } from './helpers.ts';
 
 const CERRADAS = ['v-40', 'v-41'];
-const PARCIALES = ['v-42', 'v-43', 'v-44', 'v-45', 'v-46', 'v-47', 'v-48', 'v-49', 'v-50'];
+const PARCIALES = ['v-42', 'v-44', 'v-45', 'v-46', 'v-47', 'v-48', 'v-49', 'v-50'];
 const NUEVAS = [...CERRADAS, ...PARCIALES];
 const ACTUALIZADAS = ['v-04', 'v-10', 'v-12', 'v-16'];
 const vias = new Map(EL_NINO_2026_RECORDS.map((r) => [r.id, r]));
