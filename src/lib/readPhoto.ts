@@ -23,17 +23,14 @@ async function draw(file: Blob): Promise<HTMLCanvasElement> {
 
 /** Lee el texto de una foto en este equipo. La foto no se envía a ningún servicio. */
 export async function readPhoto(file: Blob): Promise<PhotoText> {
-  const [canvas, spanish] = await Promise.all([
-    draw(file),
-    fetch(spanishUrl).then(async (res) => {
-      if (!res.ok) throw new Error('language');
-      return new Uint8Array(await res.arrayBuffer());
-    }),
-  ]);
+  const canvas = await draw(file);
   const absolute = (url: string) => new URL(url, window.location.href).href;
-  const worker = await createWorker([{ code: 'spa', data: spanish }], OEM.LSTM_ONLY, {
+  const worker = await createWorker('spa', OEM.LSTM_ONLY, {
     workerPath: absolute(workerUrl),
     corePath: absolute(coreUrl),
+    // La librería agrega «/spa.traineddata.gz» al final; tras «#» no cambia la dirección del archivo.
+    // Pasarle el archivo ya leído la cuelga: arma un texto con sus dos millones de bytes.
+    langPath: `${absolute(spanishUrl)}#`,
     // Desde su archivo, no desde un blob: así el permiso para ejecutarse es solo suyo (server.ts)
     workerBlobURL: false,
     cacheMethod: 'none',
