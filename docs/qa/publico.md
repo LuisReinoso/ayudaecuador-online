@@ -69,6 +69,20 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 - **Pasos:** abrir «Alertas». Elegir la alerta de Babahoyo y luego la de Esmeraldas y Santo Domingo.
 - **Resultado esperado:** la de Babahoyo pinta el cantón Babahoyo y el mapa lo dice; solo se baja la provincia de Los Ríos. La de Esmeraldas y Santo Domingo no pinta nada, porque nombra lugares de dos provincias y el registro tiene una, y el mapa invita a leerla en la lista.
 
+## PUB-29 · El mapa de alertas nunca queda vacío
+
+- **Rol:** visitante
+- **Cubre:** `#alertas`
+- **Pasos:** abrir «Alertas». Elegir una provincia. Tocar un cantón pintado y elegir una de sus alertas. Tocar «Ver todas las alertas». Elegir una provincia sin alertas y pasar por Alertas, Albergues y Vías.
+- **Resultado esperado:** el mapa abre con los cantones que tienen alertas ya pintados y una leyenda con lo que significa cada color. Con una provincia, quedan solo los suyos. Al tocar un cantón salen sus alertas; al elegir una se ve su zona, y «Ver todas las alertas» regresa. El mapa se ve en todos los pasos, con la lista debajo en el celular, y nada tapa los botones de acercar.
+
+## PUB-30 · Los albergues se ven por cantón, con o sin punto exacto
+
+- **Rol:** visitante
+- **Cubre:** `#mapa`, tema «Albergues»
+- **Pasos:** abrir «Información» y tocar «Albergues». Elegir Los Ríos. Tocar un cantón pintado y elegir un albergue.
+- **Resultado esperado:** el mapa del país abre pintado por cantón, con la leyenda de cuántos albergues dice cada color. Al tocar un cantón salen sus albergues. Al elegir uno sin punto exacto, el mapa se acerca a su cantón y se ve su dirección; ningún punto inventado. Ningún albergue sale con el signo de problema.
+
 ## PUB-21 · Ver una alerta del INAMHI con su zona
 
 - **Rol:** visitante
@@ -88,7 +102,14 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 - **Rol:** visitante
 - **Cubre:** `#lluvia`
 - **Pasos:** en la portada, tocar «Lluvia». Abrir «Lluvia muy alta». Cambiar a «Mañana». Tocar un cantón en el mapa. Volver a todo el país y abrir «Donde se espera menos lluvia». Elegir Manabí. Pasar a «Vías» y tocar «Ver y compartir todo lo de Manabí».
-- **Resultado esperado:** la portada dice en una frase cuánta lluvia se espera hoy. En el teléfono el mapa del país sale en la primera mitad de la pantalla y debajo están los puntos clave y luego los cantones por nivel y provincia. Dice que es un pronóstico y no una alerta oficial. Al tocar el mapa o elegir una provincia, el mapa se acerca a ella y dice el nivel del cantón. La provincia se conserva en los otros temas.
+- **Resultado esperado:** la portada dice en una frase cuánta lluvia se espera hoy. En el teléfono el mapa del país sale en la primera mitad de la pantalla y debajo están los puntos clave y luego los cantones por nivel y provincia. Dice que es un pronóstico y no una alerta oficial. Al tocar el mapa o elegir una provincia, el mapa se acerca a ella y dice el nivel del cantón y en qué parte del día se espera más lluvia. La provincia se conserva en los otros temas.
+
+## PUB-27 · Saber qué vía ya se abrió
+
+- **Rol:** visitante
+- **Cubre:** `#vias`
+- **Pasos:** abrir «Vías». Tocar «Ya se puede pasar». Elegir Manabí.
+- **Resultado esperado:** los puntos clave dicen cuántas vías se reabrieron en los últimos dos días. Al tocar, sale el lugar, la hora y la fuente de la reapertura, o que la confirmó el equipo. No repite el título ni el texto del cierre. Avisa que puede volver a cerrarse. Con una provincia elegida salen solo las suyas. Si no hay ninguna, no aparece nada.
 
 ## PUB-09 · Contar que ayudé
 
@@ -107,8 +128,8 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 ## PUB-11 · Enlaces directos y botón Atrás
 
 - **Rol:** visitante
-- **Pasos:** abrir directamente cada dirección pública. Pasar por tres páginas y volver con el botón Atrás.
-- **Resultado esperado:** cada dirección muestra su título en la página y en la pestaña. Atrás y Adelante recorren las páginas en orden.
+- **Pasos:** abrir directamente cada dirección pública. Pasar por tres páginas y volver con el botón Atrás. Mirar el pie de página.
+- **Resultado esperado:** cada dirección muestra su título en la página y en la pestaña. Atrás y Adelante recorren las páginas en orden. El pie agrupa sus enlaces en «Personas y ayuda», «Sobre la red» y «Tus derechos».
 
 ## PUB-12 · Información para todos
 

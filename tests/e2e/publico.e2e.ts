@@ -196,7 +196,8 @@ test('PUB-08 · Mapa y sus capas', async ({ page, abrir }, info) => {
   // Los límites: solo los de la provincia elegida
   const limites = page.locator('.leaflet-limites-pane path');
   await expect(limites.first()).toBeAttached();
-  expect(pedidas).toEqual(['13.geojson']);
+  // «Alertas» baja el dibujo de todo el país una sola vez
+  expect(pedidas).toEqual(['cantones-dibujo.json', '13.geojson']);
   const lienzo = (await page.locator('.leaflet-container').boundingBox())!;
   await page.locator('.leaflet-container').click({ position: { x: lienzo.width / 2, y: lienzo.height * 0.6 } });
   await expect(page.locator('.pub-map-place')).toHaveText(/^Cantón .+(Parroquia|cabecera)/);
@@ -206,11 +207,12 @@ test('PUB-08 · Mapa y sus capas', async ({ page, abrir }, info) => {
 
   // La zona de una alerta: el cantón que nombra la fuente, o la provincia entera si no nombra ninguno
   await page.getByRole('radio', { name: 'Alertas' }).check({ force: true });
-  await expect(page.getByText('Elige una alerta de la lista para ver su zona.')).toBeVisible();
+  await expect(page.locator('.leaflet-alertas-pane path').first()).toBeAttached();
   const zona = page.locator('.leaflet-zona-pane path');
   const alerta = async (titulo: RegExp) => {
     const fila = page.getByRole('button', { name: titulo });
-    if (!await fila.count()) await page.getByRole('button', { name: /^Ver más/ }).click();
+    // Las más viejas quedan más abajo: se toca «Ver más» hasta llegar
+    while (!await fila.count()) await page.getByRole('button', { name: /^Ver más/ }).click();
     await fila.click();
   };
   await alerta(/Desbordamiento del río Burro/);
@@ -273,6 +275,79 @@ test('PUB-19 · Ver la zona de una alerta del registro', async ({ page, abrir })
   await alerta(/Evacuación y conectividad en Esmeraldas y Santo Domingo/);
   await expect(zona).toHaveCount(0);
   await expect(page.getByText('Lee en la lista a qué lugares se refiere esta alerta.')).toBeVisible();
+});
+
+test('PUB-29 · El mapa de alertas nunca queda vacío', async ({ page, abrir }, info) => {
+  await abrir('alertas');
+  const mapa = page.locator('.leaflet-container');
+  const pintados = page.locator('.leaflet-alertas-pane path');
+  await expect(pintados.first()).toBeAttached();
+  const enElPais = await pintados.count();
+  expect(enElPais).toBeGreaterThan(20);
+  await expect(page.getByRole('list', { name: 'Qué significa cada color' })).toBeVisible();
+  // Nada tapa los botones de acercar
+  await page.getByRole('button', { name: 'Zoom in' }).click({ trial: true });
+
+  // Una provincia: el mapa sigue, solo con sus cantones
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
+  await expect(mapa).toBeVisible();
+  await expect.poll(() => pintados.count()).toBeLessThan(enElPais);
+  await expect(pintados.first()).toBeAttached();
+
+  // Tocar un cantón dice sus alertas; al elegir una se ve su zona y se puede volver
+  await expect(page.locator('.leaflet-limites-pane path').first()).toBeAttached();
+  const caja = (await mapa.boundingBox())!;
+  await mapa.click({ position: { x: caja.width / 2, y: caja.height * 0.6 } });
+  const ficha = page.locator('.pub-map-alerts');
+  await expect(ficha).toContainText(/^Cantón /);
+  await ficha.getByRole('button').first().click();
+  await expect(page.locator('.leaflet-zona-pane path').first()).toBeAttached();
+  await expect(pintados).toHaveCount(0);
+  await expect(mapa).toBeVisible();
+  await page.getByRole('button', { name: 'Ver todas las alertas' }).click();
+  await expect(pintados.first()).toBeAttached();
+
+  // Una provincia sin alertas o sin puntos también conserva el mapa, en todos los temas
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Galápagos');
+  for (const tema of ['Alertas', 'Albergues', 'Vías']) {
+    // Arriba: con la página bajada, el encabezado fijo tapa los temas
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole('radio', { name: tema }).check({ force: true });
+    await expect(mapa, tema).toBeVisible();
+    if (info.project.name === 'celular') {
+      const lista = (await page.locator('#mapa-lista').boundingBox())!;
+      expect((await mapa.boundingBox())!.y, tema).toBeLessThan(lista.y);
+    }
+  }
+});
+
+test('PUB-30 · Los albergues se ven por cantón, con o sin punto exacto', async ({ page, abrir }, info) => {
+  await abrir('mapa');
+  await page.getByRole('radio', { name: 'Albergues' }).check({ force: true });
+  const mapa = page.locator('.leaflet-container');
+  const pintados = page.locator('.leaflet-alertas-pane path');
+  await expect(pintados.first()).toBeAttached();
+  const enElPais = await pintados.count();
+  expect(enElPais).toBeGreaterThan(20);
+  await expect(page.getByRole('list', { name: 'Qué significa cada color' })).toContainText('1 albergue');
+  await expect(page.locator('.pub-map .pub-pin')).toHaveCount(0);
+
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Los Ríos');
+  await expect.poll(() => pintados.count()).toBeLessThan(enElPais);
+  await expect(page.locator('.leaflet-limites-pane path').first()).toBeAttached();
+  await expect(page.locator('.pub-map .pub-pin--trouble')).toHaveCount(0);
+  await expect(page.locator('.pub-map .pub-pin--center').first()).toBeVisible();
+  const puntos = await page.locator('.pub-map .pub-pin').count();
+
+  // Un cantón pintado, cerca del centro de la provincia
+  const caja = (await mapa.boundingBox())!;
+  await mapa.click({ position: { x: caja.width / 2, y: caja.height * 0.6 } });
+  const ficha = page.locator('.pub-map-alerts');
+  await expect(ficha).toContainText(/^Cantón /);
+  await ficha.getByRole('button').first().click();
+  if (info.project.name === 'celular') await expect(page.locator('.pub-map__card')).toContainText('Los Ríos');
+  expect(await page.locator('.pub-map .pub-pin').count()).toBeLessThanOrEqual(puntos);
+  await expect(mapa).toBeVisible();
 });
 
 test('PUB-21 · Ver una alerta del INAMHI con su zona', async ({ page, abrir }) => {
@@ -451,6 +526,15 @@ test('PUB-11 · Enlaces directos y botón Atrás', async ({ page, abrir }) => {
   const titulo = (name: string) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   const pie = page.getByRole('contentinfo');
   await abrir();
+  // El pie va por grupos, cada uno con su nombre
+  for (const [grupo, ...enlaces] of [
+    ['Personas y ayuda', 'Busco a una persona', 'Así estamos ayudando'],
+    ['Sobre la red', 'Quiénes somos', 'Datos para medios', 'Panel del equipo'],
+    ['Tus derechos', 'Tus datos y derechos', 'Privacidad', 'Términos de uso'],
+  ]) {
+    const lista = pie.getByRole('list', { name: grupo });
+    for (const enlace of enlaces) await expect(lista.getByText(enlace, { exact: true })).toBeVisible();
+  }
   await pie.getByRole('link', { name: 'Así estamos ayudando' }).click();
   await titulo('Así estamos ayudando');
   await page.getByRole('link', { name: 'Información', exact: true }).click();
@@ -466,7 +550,7 @@ test('PUB-11 · Enlaces directos y botón Atrás', async ({ page, abrir }) => {
 test('PUB-25 · Ver dónde va a llover', async ({ page, abrir }, info) => {
   const cantones = readCantonPoints('public/geo/cantones.geojson');
   const dia = (h: number) => new Date(Date.now() + (h - 5) * 3_600_000).toISOString().slice(0, 10);
-  const nivel = (nombre: string, fuerte: string) => (nombre === fuerte ? { mm: 60, level: 'muy_alto' } : { mm: 0, level: null });
+  const nivel = (nombre: string, fuerte: string) => (nombre === fuerte ? { mm: 60, level: 'muy_alto', parts: [0, 5, 45, 10] } : { mm: 0, level: null, parts: [0, 0, 0, 0] });
   const cuadro = (fuerte: string) => cantones.map((c) => ({ province: c.province, canton: c.name, ...nivel(c.name, fuerte) }));
   await page.route('**/api/public/rain-forecast', (r) => r.fulfill({ json: {
     fetched_at: new Date().toISOString(), valid_until: new Date(Date.now() + 3_600_000).toISOString(),
@@ -512,7 +596,11 @@ test('PUB-25 · Ver dónde va a llover', async ({ page, abrir }, info) => {
   expect(dentro).not.toBeNull();
   await page.mouse.click(dentro!.x, dentro!.y);
   await expect(page.getByRole('img', { name: /^Mapa de la lluvia prevista en Manabí, mañana/ })).toBeVisible();
-  await expect(page.getByText('Chone: lluvia muy alta.')).toBeVisible();
+  await expect(page.getByText('Chone: lluvia muy alta. Más fuerte en la tarde.')).toBeVisible();
+  // Y en qué parte del día se espera más
+  const cuando = page.getByRole('region', { name: 'Más fuerte en la tarde' });
+  await expect(cuando).toContainText('Chone. Hora aproximada.');
+  await expect(cuando.getByRole('listitem')).toHaveText([/^Madrugada/, /^Mañana/, /^Tarde12 a 18 h/, /^Noche/]);
   await page.getByRole('button', { name: 'Ver todo el país' }).click();
   await expect(page.getByRole('img', { name: /^Mapa de la lluvia prevista en Ecuador, mañana/ })).toBeVisible();
   await lista.getByText('Donde se espera menos lluvia').click();
@@ -525,6 +613,32 @@ test('PUB-25 · Ver dónde va a llover', async ({ page, abrir }, info) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Vías afectadas en Manabí' })).toBeVisible();
   await page.getByRole('link', { name: 'Ver y compartir todo lo de Manabí' }).click();
   await expect(page.getByRole('list', { name: 'Resumen de Manabí' })).toBeVisible();
+});
+
+test('PUB-27 · Saber qué vía ya se abrió', async ({ page, abrir }) => {
+  const via = (id: string, province: string, lugar: string, extra = {}) => ({
+    id, category: 'via', operational_status: 'habilitada', curation_state: 'aprobado', title: `Vía cerrada: ${lugar}`, summary: 'No hay paso.',
+    city: '', province, address_or_ref: lugar, latitude: null, longitude: null, verification_tier: 'medio',
+    last_confirmed_at: new Date(Date.now() - 3_600_000).toISOString(), ttl_hours: 6, sources: [], ...extra,
+  });
+  await page.route('**/api/public/reviewed', async (r) => {
+    const body = await (await r.fetch()).json();
+    body.items.push(via('in_a', 'Manabí', 'Canoa – Jama', { sources: [{ url: 'https://example.org/abierta' }] }), via('in_b', 'Guayas', 'Naranjal – Balao'));
+    await r.fulfill({ json: body });
+  });
+  await abrir('vias');
+  await expect(page.getByRole('table', { name: 'Puntos clave' }).getByRole('row', { name: /^Reabiertas 2 en los últimos dos días$/ })).toBeVisible();
+  const abiertas = page.getByRole('list', { name: 'Vías reabiertas' });
+  await expect(abiertas).toBeHidden();
+  await page.getByText('Ya se puede pasar').click();
+  await expect(abiertas.getByRole('listitem')).toHaveCount(2);
+  await expect(abiertas.getByRole('listitem').filter({ hasText: 'Naranjal' })).toContainText('Lo confirmó el equipo.');
+  await expect(abiertas).not.toContainText('Vía cerrada');
+  await expect(page.getByText('Puede volver a cerrarse si sigue lloviendo.')).toBeVisible();
+
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
+  await expect(abiertas.getByRole('listitem')).toHaveCount(1);
+  await expect(abiertas.getByRole('link', { name: /^Ver la fuente/ })).toHaveAttribute('href', 'https://example.org/abierta');
 });
 
 test('PUB-12 · Información para todos', async ({ page, abrir }) => {

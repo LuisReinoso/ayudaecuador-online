@@ -396,8 +396,9 @@ test('SIN-11 · Saber cómo pedir ayuda sin señal', async ({ page, context, abr
   await expect(explica).toBeVisible();
   await expect(pasos.first()).toBeHidden();
   await page.getByText('¿Sin señal? Otra persona puede llevar tu pedido').click();
-  await expect(pasos).toHaveText([/«Pedir ayuda»/, /«Que otra persona lo lleve»/, /cámara de su teléfono/]);
+  await expect(pasos).toHaveText([/«Pedir ayuda»/, /«Que otra persona lo lleve»/, /le toma una foto.*va dentro del código/, /cuando tenga internet.*Si no entra, no se envía/]);
   await expect(explica).toContainText('no puede leer tu pedido');
+  await expect(explica).toContainText('Esto no crea señal');
 
   // Quien entra sin señal la ve abierta. Lo que dice tiene que pasar de verdad, con los mismos nombres.
   await abrir();
@@ -408,7 +409,14 @@ test('SIN-11 · Saber cómo pedir ayuda sin señal', async ({ page, context, abr
   await expect(pasos.first()).toBeVisible();
   await pedirSinSenal(page);
   await mostrarCodigo(page);
+  await expect(page.getByText('Tu pedido va dentro del código, aunque nadie tenga internet')).toBeVisible();
   await context.setOffline(false);
+
+  // Quien lo va a llevar también sabe hasta dónde sirve y que tiene que entrar para enviarlo.
+  await abrir('relevo');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Al volver,' })).toContainText('entra a esta página con internet');
+  const alcance = page.getByRole('region', { name: 'Qué hace y qué no hace' });
+  await expect(alcance.getByRole('listitem')).toHaveText([/sin internet/, /No crea señal/, /fotos adjuntas/, /ECU 911/]);
 });
 
 test.describe('con la app instalada en el teléfono', () => {
@@ -595,8 +603,8 @@ test.describe('con la app instalada en el teléfono', () => {
     await expect(page.getByRole('region', { name: 'Dónde hay atención de salud' }).getByRole('listitem').first()).toContainText('un lugar donde dormir');
     // Sin albergues en una provincia no se afirma que no los hay: solo que la copia no los tiene.
     await elegir('Dónde dormir');
-    await page.getByLabel('Provincia', { exact: true }).selectOption('Galápagos');
-    await expect(page.getByText('La copia disponible no tiene lugares confirmados donde dormir en Galápagos.')).toBeVisible();
+    await page.getByLabel('Provincia', { exact: true }).selectOption('Carchi');
+    await expect(page.getByText('La copia disponible no tiene lugares confirmados donde dormir en Carchi.')).toBeVisible();
 
     await page.getByRole('main').getByRole('link', { name: 'Pedir ayuda' }).click();
     await page.getByRole('radio', { name: 'Un lugar donde dormir' }).check({ force: true });
@@ -604,8 +612,8 @@ test.describe('con la app instalada en el teléfono', () => {
     await expect(cerca.getByRole('listitem').first()).toBeVisible();
     await expect(cerca.getByRole('listitem').getByRole('button')).toHaveCount(0);
     await expect(cerca).toContainText('Ves la última lista disponible');
-    await page.getByLabel('Provincia', { exact: true }).selectOption('Galápagos');
-    await expect(page.getByText('La copia disponible no tiene albergues registrados en Galápagos. Puede haber registros nuevos que aún no descargaste. Envía tu pedido igual.')).toBeVisible();
+    await page.getByLabel('Provincia', { exact: true }).selectOption('Carchi');
+    await expect(page.getByText('La copia disponible no tiene albergues registrados en Carchi. Puede haber registros nuevos que aún no descargaste. Envía tu pedido igual.')).toBeVisible();
 
     // Mientras no había señal, el equipo marcó como lleno el primer albergue de la lista.
     await abrir('donde-hay-ayuda');
