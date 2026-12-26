@@ -94,8 +94,6 @@ export interface Item {
   title: string;
   /** Segunda línea de la fila cerrada. */
   sub: string;
-  /** Cantón, sector o lista de cantones, tal como está en el registro. */
-  city?: string;
   provinces: string[];
   /** Solo existe si la fuente trae coordenadas. Nunca se adivina a partir de una dirección. */
   point: Point | null;
