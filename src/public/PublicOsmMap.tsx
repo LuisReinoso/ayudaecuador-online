@@ -108,6 +108,8 @@ export default function PublicOsmMap({ points, from, fit, province, zone, area, 
     roads.style.zIndex = '360';
     roads.style.pointerEvents = 'none';
     roads.setAttribute('aria-hidden', 'true');
+    // En el celular un dedo baja la página, no arrastra el mapa. Con dos dedos se mueve y se acerca.
+    if (!wheelZoom && window.matchMedia('(pointer: coarse)').matches) made.dragging.disable();
     made.on('zoomend', () => setZoom(made.getZoom()));
     // Sin tamaño, Leaflet encuadra en una calle cualquiera y el mapa queda en gris: se espera a que lo tenga.
     const resize = new ResizeObserver(() => {

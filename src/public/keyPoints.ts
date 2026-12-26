@@ -1,8 +1,10 @@
 import type { RainLevel } from '../data/rainLevels';
 import { formatWhen, type Item, type RainDay } from './data';
 
+/** El color de la marca: el del nivel en el mapa de lluvia, o `neutro` si la fila no habla de un nivel. Sin nada, amarillo. */
+export type KeyMark = RainLevel | 'bajo' | 'neutro';
 /** Una fila de la tabla: de qué habla y qué hay que saber. */
-export type KeyPoint = [label: string, value: string];
+export type KeyPoint = [label: string, value: string, mark?: KeyMark];
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -17,12 +19,13 @@ function most(provinces: string[], top = 3): string {
 const latest = (items: Item[]): Item | undefined =>
   items.reduce<Item | undefined>((last, i) => (Date.parse(i.at) > (last ? Date.parse(last.at) : 0) ? i : last), undefined);
 
-export function roadPoints(items: Item[], province: string): KeyPoint[] {
+export function roadPoints(items: Item[], province: string, reopened = 0): KeyPoint[] {
   const closed = items.filter((i) => i.state?.tone === 'danger');
   const last = latest(closed.length ? closed : items);
   return [
     ['Cerradas', closed.length ? String(closed.length) : 'Ninguna registrada'],
     ['Con problemas', String(items.length - closed.length)],
+    ...(reopened ? [['Reabiertas', `${reopened} en los últimos dos días`] as KeyPoint] : []),
     ...(!province && closed.length ? [['Más cierres', most(closed.flatMap((i) => i.provinces))] as KeyPoint] : []),
     ...(last ? [['Último dato', `${last.title}. ${formatWhen(last.at)}`] as KeyPoint] : []),
     ['Antes de viajar', 'Confirma: una vía puede abrirse o cerrarse en cualquier momento'],
@@ -66,10 +69,10 @@ export function rainPoints(days: RainDay[], at: number, province: string): KeyPo
   const strong = (d: RainDay) => d.cantons.filter((c) => c.level === 'muy_alto' || c.level === 'alto').length;
   const [now, next] = [strong(days[0]), strong(days[1])];
   return [
-    ...(found.length ? found.slice(0, 2).map(([level, list]): KeyPoint => [NAME[level], where(list)]) : [['Lluvia fuerte', 'Ningún cantón llega al nivel medio'] as KeyPoint]),
-    ...(province ? (less.length ? [['Menos lluvia', where(less)] as KeyPoint] : []) : calm.length ? [['Menos lluvia', calm.join(', ')] as KeyPoint] : []),
-    ...(at === 0 ? [['Mañana', now === next ? `Lluvia fuerte en ${count(next, 'cantón', 'cantones')}, igual que hoy` : `Lluvia fuerte en ${count(next, 'cantón', 'cantones')}; hoy son ${now}`] as KeyPoint] : []),
-    ['Ten en cuenta', 'Es un pronóstico, no una alerta oficial. Menos lluvia no significa que no haya peligro'],
+    ...(found.length ? found.slice(0, 2).map(([level, list]): KeyPoint => [NAME[level], where(list), level]) : [['Lluvia fuerte', 'Ningún cantón llega al nivel medio', 'neutro'] as KeyPoint]),
+    ...(province ? (less.length ? [['Menos lluvia', where(less), 'bajo'] as KeyPoint] : []) : calm.length ? [['Menos lluvia', calm.join(', '), 'bajo'] as KeyPoint] : []),
+    ...(at === 0 ? [['Mañana', now === next ? `Lluvia fuerte en ${count(next, 'cantón', 'cantones')}, igual que hoy` : `Lluvia fuerte en ${count(next, 'cantón', 'cantones')}; hoy son ${now}`, 'neutro'] as KeyPoint] : []),
+    ['Ten en cuenta', 'Es un pronóstico, no una alerta oficial. Menos lluvia no significa que no haya peligro', 'neutro'],
   ];
 }
 
