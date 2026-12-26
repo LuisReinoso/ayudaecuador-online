@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, CircleSlash, Navigation, TriangleAlert } from 'lucide-react';
-import { distanceKm, formatAge, formatKm, formatWhen, isOld, type Item, type Point } from './data';
+import { distanceKm, formatAge, formatDay, formatKm, formatWhen, isOld, type Item, type Point } from './data';
 import { helpWords } from '../types/centerHelp';
 import { Button, ButtonLink, OutLink } from './design/ui';
 
@@ -40,7 +40,8 @@ function Summary({ item: i, from, chevron, warnOld }: { item: Item; from: Point 
         )}
         {i.gives && <span className="pub-item__gives">{helpWords(i.gives)}</span>}
         <span className="pub-item__meta">{i.sub}</span>
-        {(warnOld || i.dated) && i.at && <span className="pub-item__meta"><time dateTime={i.at}>{formatWhen(i.at)}</time></span>}
+        {i.dated && i.at && !isOld(i) && <span className="pub-item__meta"><time dateTime={i.at}>Seguía abierto el {formatDay(i.at)}</time></span>}
+        {((warnOld && !i.dated) || (i.dated && isOld(i))) && i.at && <span className="pub-item__meta"><time dateTime={i.at}>{formatWhen(i.at)}</time></span>}
         {warnOld && isOld(i) && (
           <span className="pub-state pub-state--warn">
             <TriangleAlert size={20} aria-hidden="true" /> Este dato puede haber cambiado.

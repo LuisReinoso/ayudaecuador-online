@@ -153,6 +153,10 @@ export function formatWhen(iso: string): string {
   return `${day === dayFmt.format(new Date()) ? 'Hoy' : day}, ${hourFmt.format(d)}`;
 }
 
+const shortDayFmt = new Intl.DateTimeFormat('es-EC', { timeZone: TZ, day: 'numeric', month: 'long' });
+/** «25 de diciembre». */
+export const formatDay = (iso: string) => shortDayFmt.format(new Date(iso));
+
 export function formatAge(iso: string): string {
   const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
   if (hours < 1) return 'hace menos de 1 hora';

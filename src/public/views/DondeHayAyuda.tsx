@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ButtonLink, LoadError, Skeleton } from '../design/ui';
 import { useReviewed } from '../data';
 import { pickHelp, useHelp } from '../help';
-import { ItemList } from '../ItemList';
+import { ShelterList } from '../ShelterList';
 import { MapPanel, useMapMode } from '../MapPanel';
 import { PlaceFilter } from '../PlaceFilter';
 import { ReviewedStatus } from '../ReviewedStatus';
@@ -101,7 +101,7 @@ export default function DondeHayAyuda({ near }: { near: Near }) {
           {shelters && <ReviewedStatus {...reviewed} available what="albergues" />}
           {!found && !failed && <Skeleton rows={3} />}
           {!!found?.length && (
-            <ItemList key={type + province} items={found} from={near.at} page={10} selected={selected} onSelect={setSelected} follow={beside} />
+            <ShelterList key={type + province} items={found} from={near.at} page={10} selected={selected} onSelect={setSelected} follow={beside} />
           )}
           {found?.length === 0 && !failed && (
             <p>
@@ -121,7 +121,7 @@ export default function DondeHayAyuda({ near }: { near: Near }) {
           <ul className="pub-notes">
             <li><strong>No los publica cualquiera.</strong> Lo hace el encargado de un centro ya aprobado, o el equipo.</li>
             <li><strong>Hay que confirmarlos cada día.</strong> Si pasan {HELP_HOURS} horas sin que nadie lo haga, el lugar deja de salir.</li>
-            <li><strong>Los albergues son aparte.</strong> Vienen de lo que publican instituciones y medios. Mira de cuándo es el dato.</li>
+            <li><strong>Los albergues son aparte.</strong> Vienen de lo que publican instituciones y medios. Los que nadie ha confirmado en 2 días van al final, aparte.</li>
             <li><strong>Aquí se recibe ayuda.</strong> Para llevarla, ve a <a href="#donar">Quiero donar</a>.</li>
           </ul>
         </section>

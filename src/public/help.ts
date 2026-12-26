@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { place } from '../components/centerWords';
 import { useOnlineStatus } from '../components/PWAInstallButton';
 import { HELP_HOURS, type HelpPlace, type HelpType } from '../types/centerHelp';
-import { byDistance, byPlace, formatAge, isOld, locate, useApi, useReviewed, type Item, type Layer, type Point } from './data';
+import { byDistance, byPlace, formatDay, isOld, locate, useApi, useReviewed, type Item, type Layer, type Point } from './data';
 
 /** Lugares que el propio centro o el equipo publicó como «aquí se entrega». */
 export const readPlaces = (body: any): Item[] =>
@@ -29,7 +29,7 @@ export const readPlaces = (body: any): Item[] =>
  */
 export const asShelter = (i: Item): Item => ({
   ...i, gives: ['techo', ...(i.gives ?? []).filter((t) => t !== 'techo')], dated: true,
-  state: isOld(i) ? { tone: 'warn', label: i.at ? `Dato de ${formatAge(i.at)}` : 'Dato sin fecha' } : i.state,
+  state: isOld(i) ? { tone: 'warn', label: i.at ? `Sin confirmar desde el ${formatDay(i.at)}` : 'Dato sin fecha' } : i.state,
 });
 
 /** Lo vencido solo se muestra si lleva su aviso: un albergue sí, lo que publicó un centro no, aunque el teléfono lo tenga guardado. */
