@@ -135,8 +135,8 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 
 - **Rol:** visitante
 - **Cubre:** `#provincias`, `#datos`, `#quienes-somos`
-- **Pasos:** elegir Esmeraldas en «Tu provincia» y revisar sus vías. Elegir otra provincia, abrir la lista de cantones expuestos a El Niño y, en el celular, pulsar «Ver en el mapa». En «Datos», descargar la hoja. Abrir «Quiénes somos».
-- **Resultado esperado:** en Esmeraldas salen las mismas vías y alertas que en el mapa, también las que no tienen un punto, y debajo del mapa dice cuántas faltan en él. La provincia elegida cambia el resumen y muestra sus cantones y parroquias expuestos, según la Secretaría de Gestión de Riesgos. En el celular las alertas salen antes que el mapa, y el enlace lleva a él. Se descarga un CSV con filas. Las tres páginas abren.
+- **Pasos:** elegir Esmeraldas en «Tu provincia», tocar «Cerradas» en la tabla de vías y luego una de ellas. Elegir otra provincia, abrir la lista de cantones expuestos a El Niño y, en el celular, pulsar «Ver en el mapa». En «Datos», descargar la hoja. Abrir «Quiénes somos».
+- **Resultado esperado:** el resumen dice cuántas alertas y vías hay. Una tabla agrupa las alertas por tipo y las vías por estado, con cuántas hay, dónde y de qué día es lo último; en todo el país, las vías van por provincia. Al tocar una fila salen sus registros y, al tocar uno, el detalle y la fuente. En Esmeraldas salen las mismas vías y alertas que en el mapa, también las que no tienen un punto, y debajo del mapa dice cuántas faltan en él. La provincia elegida cambia el resumen y muestra sus cantones y parroquias expuestos, según la Secretaría de Gestión de Riesgos. En el celular las alertas salen antes que el mapa, y el enlace lleva a él. Se descarga un CSV con filas. Las tres páginas abren.
 
 ## PUB-13 · Pedir mis datos personales
 
@@ -168,6 +168,13 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 - **Rol:** visitante
 - **Pasos:** al final de «Dónde hay ayuda», leer cómo funciona la lista y cómo agregar un centro. Pulsar «Registrar mi centro».
 - **Resultado esperado:** dice quién publica los lugares, cuándo dejan de salir y los pasos para agregar uno. El enlace abre el formulario para registrar un centro.
+
+## PUB-31 · Saber si un albergue sigue abierto
+
+- **Rol:** visitante
+- **Cubre:** `#donde-hay-ayuda`, `#albergues`
+- **Pasos:** abrir «Dónde hay ayuda» y elegir «Dónde dormir». Mirar la lista y abrir el grupo del final. Repetir en «Información», tema «Albergues». Con más de 10 albergues en el país, tocar una provincia de la tabla.
+- **Resultado esperado:** los confirmados en los últimos 2 días van primero y dicen «Abierto al…» con el día. Cada uno tiene el dibujo de su edificio, su nombre y el cantón; la dirección sale al tocarlo. Los demás van juntos al final, cerrados, con el número y la explicación de por qué están aparte. Ninguno desaparece. Con más de 10 en todo el país sale una tabla: provincia, cantones, cuántos hay y de qué día es lo último; al tocar una, quedan los suyos. Con la ubicación activada no hay tabla, porque la lista va por cercanía.
 
 ## PUB-20 · Consultar mi pedido en privado
 

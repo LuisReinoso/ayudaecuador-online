@@ -646,7 +646,18 @@ test('PUB-12 · Información para todos', async ({ page, abrir }) => {
   await expect(page.getByRole('list', { name: 'Resumen de Manabí' })).toBeVisible();
   // Las vías y alertas que revisó el equipo también cuentan, aunque no tengan un punto en el mapa
   await page.getByLabel('Provincia', { exact: true }).selectOption('Esmeraldas');
-  await expect(page.locator('#vias').getByRole('heading', { name: /Camarones/ }).first()).toBeVisible();
+  // La tabla agrupa; al tocar una fila salen sus vías y, al tocar una vía, su detalle
+  const roads = page.getByRole('table', { name: 'Vías y puentes afectados' });
+  await expect(roads.getByRole('listitem')).toHaveCount(0);
+  await roads.getByRole('button', { name: 'Cerradas' }).click();
+  const camarones = roads.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /Camarones/ }) }).first();
+  await expect(camarones.getByRole('heading')).toBeVisible();
+  await expect(camarones.getByRole('link', { name: /otra pestaña/ })).toBeHidden();
+  await camarones.getByRole('heading').click();
+  await expect(camarones.getByRole('link', { name: /otra pestaña/ })).toBeVisible();
+  await roads.getByRole('button', { name: 'Cerradas' }).click();
+  await expect(roads.getByRole('listitem')).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'Alertas activas' }).getByRole('button', { name: 'Ríos desbordados' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Resumen de Esmeraldas' }).getByText(/^\d+ vías afectadas$/)).toBeVisible();
   await expect(page.getByText(/no salen? en este mapa porque la fuente no da el lugar exacto/)).toBeVisible();
   await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
@@ -793,6 +804,38 @@ test('PUB-17 · Saber cómo funciona «Dónde hay ayuda»', async ({ page, app, 
   await agregar.getByRole('link', { name: 'Registrar mi centro' }).click();
   await expect(page.getByRole('heading', { name: 'Registrar un centro' })).toBeVisible();
   await expect(page.getByLabel('Nombre del centro')).toBeVisible();
+});
+
+test('PUB-31 · Saber si un albergue sigue abierto', async ({ page, abrir }) => {
+  const hace = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+  const albergue = (id: string, title: string, h: number) => ({
+    id, title, category: 'albergue', operational_status: 'activo', curation_state: 'aprobado', province: 'Manabí', city: 'Manta', address_or_ref: `Calle de ${title}`,
+    summary: 'Texto inventado.', latitude: null, longitude: null, sources: [], created_at: hace(h), last_confirmed_at: hace(h), ttl_hours: 48, help_types: ['techo'], verification_tier: 'oficial',
+  });
+  await page.route('**/api/public/reviewed', (r) => r.fulfill({ json: { generated_at: hace(0), items: [albergue('p-nuevo', 'Refugio Reciente', 3), albergue('p-viejo', 'Refugio Antiguo', 100)] } }));
+  for (const ruta of ['donde-hay-ayuda', 'albergues']) {
+    await abrir(ruta);
+    await expect(page.getByText('Refugio Reciente').first(), ruta).toBeVisible();
+    await expect(page.getByText('Refugio Antiguo').first(), ruta).toBeHidden();
+    await page.getByText('1 albergue sin confirmar en los últimos 2 días').click();
+    await expect(page.getByText('Refugio Antiguo').first(), ruta).toBeVisible();
+    await expect(page.getByText('pueden seguir así, pero nadie lo ha vuelto a confirmar')).toBeVisible();
+  }
+  await abrir('donde-hay-ayuda');
+  await expect(page.getByText(/^Abierto al \d+ de \w+$/)).toBeVisible();
+
+  // Con muchos en el país, primero se elige la provincia
+  const muchos = Array.from({ length: 12 }, (_, n) => ({ ...albergue(`p-${n}`, `Refugio ${n}`, 3), ...(n < 4 ? { province: 'Guayas', city: 'Milagro' } : {}) }));
+  await page.route('**/api/public/reviewed', (r) => r.fulfill({ json: { generated_at: hace(0), items: muchos } }));
+  await page.reload();
+  const tabla = page.getByRole('table', { name: 'Albergues por provincia' });
+  await expect(tabla.getByRole('row').nth(1)).toContainText('Manabí');
+  await expect(page.getByText('Refugio 1', { exact: true })).toHaveCount(0);
+  await tabla.getByRole('button', { name: /^Guayas/ }).click();
+  await expect(page.getByRole('heading', { name: 'Lugares a donde puedes ir en Guayas' })).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Lugares a donde puedes ir en Guayas' }).getByRole('listitem')).toHaveCount(4);
+  await page.getByLabel('Provincia', { exact: true }).selectOption('');
+  await expect(tabla).toBeVisible();
 });
 
 test('PUB-20 · Consultar mi pedido en privado', async ({ page, abrir, context, vigilante }) => {

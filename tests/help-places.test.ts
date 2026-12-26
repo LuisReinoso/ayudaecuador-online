@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { asShelter, pickHelp, readPlaces } from '../src/public/help.ts';
-import { isOld, type Item } from '../src/public/data.ts';
+import { formatDay, isOld, type Item } from '../src/public/data.ts';
 import { ItemList } from '../src/public/ItemList.tsx';
 import { decodeReviewedSnapshot, encodeReviewedSnapshot } from '../src/public/reviewedCache.ts';
 import { HELP_HOURS, helpExpiresAt, type HelpPlace } from '../src/types/centerHelp.ts';
@@ -72,7 +72,7 @@ describe('lista de «Dónde hay ayuda»', () => {
       shelter({ id: 'viejo', at: ago(80), point: near }), ...read(place({ slug: 'lejos', latitude: -3.2 }), place({ slug: 'cerca' })), shelter({ id: 'sin-punto' }),
     ];
     assert.deepEqual(ids(pickHelp(items, [], '', near)), ['cerca', 'lejos', 'sin-punto', 'viejo']);
-    assert.deepEqual(items[0].state, { tone: 'warn', label: 'Dato de hace 3 días' });
+    assert.deepEqual(items[0].state, { tone: 'warn', label: `Sin confirmar desde el ${formatDay(ago(80))}` });
     assert.equal(shelter().state, undefined);
   });
 
@@ -90,7 +90,7 @@ describe('lista de «Dónde hay ayuda»', () => {
     t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 2 * 3_600_000 });
     const later = pickHelp(items, ['techo'], '', null);
     assert.deepEqual(ids(later), ['nuevo', 'a-1']);
-    assert.equal(later[1].state?.label, 'Dato de hace 2 días');
+    assert.match(later[1].state!.label, /^Sin confirmar desde el \d+ de \w+$/);
   });
 
   it('con cualquier mezcla y a cualquier hora no se pierde un albergue, y lo viejo siempre avisa', (t) => {
@@ -120,7 +120,7 @@ describe('lista de «Dónde hay ayuda»', () => {
       assert.deepEqual(ids(found).sort(), [...ids(places.filter((i) => !isOld(i))), ...ids(shelters)].sort(), `ronda ${round}`);
       const html = rows(found);
       found.forEach((i, n) => {
-        if (isOld(i)) assert.match(i.state?.label ?? '', /^Dato (de hace \d+ |sin fecha$)/, `ronda ${round}: ${i.id} viejo sin aviso`);
+        if (isOld(i)) assert.match(i.state?.label ?? '', /^(Sin confirmar desde el \d+ de |Dato sin fecha$)/, `ronda ${round}: ${i.id} viejo sin aviso`);
         if (i.id.startsWith('albergue') && i.at) assert.match(html[n], /<time/, `ronda ${round}: ${i.id} sin fecha`);
         const more = !!(i.text || i.facts.length || i.action || i.source);
         assert.equal(/<button/.test(html[n]), more, `ronda ${round}: ${i.id} abre un detalle vacío`);

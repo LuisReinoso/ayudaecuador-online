@@ -44,7 +44,8 @@ function distanceKm(a: Coordinates, b: Coordinates): number {
 function goToSection(id: string) {
   const section = document.getElementById(id);
   section?.focus({ preventScroll: true });
-  section?.scrollIntoView({ block: 'start' });
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  section?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
 }
 
 function plural(count: number, one: string, many: string): string {

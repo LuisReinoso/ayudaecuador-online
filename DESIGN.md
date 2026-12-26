@@ -20,13 +20,13 @@ La idea visual son las **señales de carretera**: amarillo con negro para pedir 
 |---|---|
 | `#` | Elegir: ayuda, donar o reportar. Después, la situación y tres textos cortos: peligro, pedir y donar |
 | `#ayuda`, `#reportar` | Formularios privados con fotos (van a `/api/v1/quick-reports`) |
-| `#donde-hay-ayuda` | A dónde ir a recibir agua, comida, salud o techo. Solo lo confirmado y vigente. Al final explica cómo funciona la lista y cómo agregar un centro. Lo que se dona va en `#donar` |
+| `#donde-hay-ayuda` | A dónde ir a recibir agua, comida, salud o techo. Solo lo confirmado y vigente. Con más de 10 albergues en el país, primero una tabla por provincia. Al final explica cómo funciona la lista y cómo agregar un centro. Lo que se dona va en `#donar` |
 | `#donar` | Qué llevar y a dónde |
 | `#mapa` | Qué está pasando: vías, lluvia, alertas y albergues, un tema a la vez y con el mapa arriba |
 | `#datos` | Los mismos registros para medios e instituciones: resumen, descarga, cómo citar y API |
 | `#vias`, `#lluvia`, `#alertas`, `#albergues` | Abren `#mapa` con ese tema elegido |
 | `#necesidades` | El mismo mapa para quien quiere donar: lo que se necesita y los centros |
-| `#provincias` | Qué pasa en una provincia: alertas, vías y puntos de donación. En el teléfono, el mapa dibujado va después de las vías |
+| `#provincias` | Qué pasa en una provincia: alertas, vías y puntos de donación. Una tabla agrupa las alertas por tipo y las vías por estado (o por provincia, en todo el país); los registros se abren al tocar la fila. Una lista larga no se lee. En el teléfono, el mapa dibujado va después de las vías |
 | `#relevo` | Llevar pedidos de ayuda desde una zona sin señal. Los pasos de quien pide ayuda van plegados en `#ayuda`, no en la portada. `#relevo-…` es el código de un pedido |
 | `#quienes-somos` | Quiénes somos, de dónde salen los datos y contacto |
 
@@ -78,6 +78,7 @@ Compartidos por Donar y Mapa:
 - `ItemList`: nombre y dirección a la vista; horario, fecha, fuente y «Cómo llegar» al abrir.
 - `PlaceFilter`: «Cerca de mí» o provincia. La ubicación no sale del teléfono.
 - `MapPanel`: el mapa, con todos sus fallos contenidos.
+- `ShelterList`: los albergues. Primero los confirmados en 2 días («Seguía abierto el 25 de diciembre»); los demás, plegados al final con su porqué. Un aviso en cada fila hacía parecer vieja toda la lista.
 
 ## Portada, más abajo
 
