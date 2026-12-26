@@ -39,8 +39,8 @@ function Tag({ tone, children }: { tone: string; children: ReactNode }) {
   return <span className={`inline-flex rounded-md px-2 py-0.5 text-sm font-bold ${tone}`}>{children}</span>;
 }
 
-/** Cuántos registros se ven antes de «Mostrar todas» en la vista de todo el país. */
-const NATIONAL_PREVIEW = 3;
+/** Cuántos registros se ven antes de «Mostrar todas»: una lista larga no se lee. */
+const PREVIEW = 3;
 
 function SourceLine({
   label,
@@ -77,6 +77,23 @@ function SourceLine({
   );
 }
 
+/** Una línea por registro: qué pasa, dónde y de cuándo es. El detalle sale al tocarla. */
+function BriefRow({ tag, title, meta, updatedAt, children }: { tag?: ReactNode; title: string; meta?: string; updatedAt: string; children: ReactNode }) {
+  return (
+    <details className="pub-brief">
+      <summary>
+        <div>
+          {tag}
+          <h3 className="pub-item__title">{title}</h3>
+          <span className="pub-item__meta">{[meta, formatUpdatedAt(updatedAt)].filter(Boolean).join(' · ')}</span>
+        </div>
+        <ChevronDown size={24} aria-hidden="true" />
+      </summary>
+      <div className="space-y-1.5 pb-4">{children}</div>
+    </details>
+  );
+}
+
 /** Fila en espera con el mismo orden y alto de línea que una fila real. */
 function RowSkeleton({ tag }: { tag: boolean }) {
   return (
@@ -106,7 +123,6 @@ function FeedSection<T extends { id: string; updatedAt: string }>({
   status,
   savedAt,
   items,
-  province,
   emptyText,
   staleAdvice,
   onRetry,
@@ -122,7 +138,6 @@ function FeedSection<T extends { id: string; updatedAt: string }>({
   status: FeedStatus;
   savedAt: string | null;
   items: T[];
-  province: string;
   emptyText: string;
   /** Qué hacer cuando hay datos sin confirmar. */
   staleAdvice: string;
@@ -131,8 +146,8 @@ function FeedSection<T extends { id: string; updatedAt: string }>({
   renderItem: (item: T) => ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const collapsible = !province && items.length > NATIONAL_PREVIEW;
-  const visible = collapsible && !expanded ? items.slice(0, NATIONAL_PREVIEW) : items;
+  const collapsible = items.length > PREVIEW;
+  const visible = collapsible && !expanded ? items.slice(0, PREVIEW) : items;
   const latest = latestUpdate(items);
   const waiting = status === 'loading' && items.length === 0;
   return (
@@ -203,14 +218,14 @@ function FeedSection<T extends { id: string; updatedAt: string }>({
       {items.length > 0 && (
         <ul id={`${id}-lista`} className="divide-y divide-[var(--border-hairline)]">
           {visible.map((item) => (
-            <li key={item.id} className="space-y-1.5 py-4">
+            <li key={item.id}>
               {renderItem(item)}
             </li>
           ))}
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3">
-        {waiting && !province && (
+        {waiting && (
           <span aria-hidden="true" className="block h-11 w-44 animate-pulse rounded-lg bg-[var(--border-hairline)]" />
         )}
         {collapsible && (
@@ -249,14 +264,15 @@ export function AlertList({ items, status, savedAt, province, onRetry, action }:
       savedAt={savedAt}
       status={status}
       items={items}
-      province={province}
       onRetry={onRetry}
       action={action}
       staleAdvice="Una alerta sin confirmar puede seguir vigente: sigue las indicaciones de las autoridades."
       emptyText={`No hay alertas registradas aquí para ${province || 'Ecuador'}. Eso no descarta un riesgo: sigue las indicaciones de las autoridades.`}
       renderItem={(alert) => (
-        <>
-          {(alert.level || !alert.verified) && (
+        <BriefRow
+          title={alert.title}
+          updatedAt={alert.updatedAt}
+          tag={(alert.level || !alert.verified) && (
             <div className="flex flex-wrap items-center gap-2">
               {alert.level && <Tag tone={levelTone(alert.level)}>{LEVEL_LABEL[alert.level]}</Tag>}
               {!alert.verified && (
@@ -264,7 +280,7 @@ export function AlertList({ items, status, savedAt, province, onRetry, action }:
               )}
             </div>
           )}
-          <h3 className="pub-item__title">{alert.title}</h3>
+        >
           {alert.summary && (
             <p className="max-w-prose text-pretty text-[var(--ink-secondary)]">{alert.summary}</p>
           )}
@@ -274,7 +290,7 @@ export function AlertList({ items, status, savedAt, province, onRetry, action }:
             url={alert.sourceUrl}
             updatedAt={alert.updatedAt}
           />
-        </>
+        </BriefRow>
       )}
     />
   );
@@ -289,17 +305,19 @@ export function RoadList({ items, status, savedAt, province, onRetry, action }: 
       savedAt={savedAt}
       status={status}
       items={items}
-      province={province}
       onRetry={onRetry}
       action={action}
       staleAdvice="No significa que la vía esté abierta: confirma su estado antes de viajar."
       emptyText={`No hay cierres registrados aquí para ${province || 'Ecuador'}. Confirma el estado de la vía antes de viajar.`}
       renderItem={(road) => (
-        <>
-          {road.stateLabel && (
+        <BriefRow
+          title={road.title}
+          updatedAt={road.updatedAt}
+          meta={province ? undefined : road.province}
+          tag={road.stateLabel && (
             <div><Tag tone={road.stateLabel === 'Cerrada' ? TONE.red : TONE.orange}>{road.stateLabel}</Tag></div>
           )}
-          <h3 className="pub-item__title">{road.title}</h3>
+        >
           <p className="max-w-prose text-pretty text-[var(--ink-secondary)]">{road.detail}</p>
           {road.alternateRoute && (
             <p className="flex max-w-prose items-start gap-2 text-[var(--ink-primary)]">
@@ -310,13 +328,12 @@ export function RoadList({ items, status, savedAt, province, onRetry, action }: 
             </p>
           )}
           <p className="flex flex-wrap gap-x-3 text-sm text-[var(--ink-muted)]">
-            {!province && <span>{road.province}</span>}
             {road.status === 'reportado'
               ? <span>Reportado, por confirmar</span>
               : !road.stateLabel && <span>En evaluación</span>}
           </p>
           <SourceLine url={road.sourceUrl} updatedAt={road.updatedAt} />
-        </>
+        </BriefRow>
       )}
     />
   );
