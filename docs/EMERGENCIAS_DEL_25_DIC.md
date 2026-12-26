@@ -47,7 +47,7 @@ Catorce registros nuevos de vías y alertas: nueve de El Universo (14:09, 16:31,
 - **Qué confirmar primero.** `v-60` y `v-61`: hay maquinaria trabajando y pueden abrirse el mismo día.
 - **`v-63` no da datos de las víctimas.** Solo la cifra que confirmó el COE Nacional la noche del 25. Puede cambiar.
 - **`v-65`.** La nota no dice si hay cortes de agua, y el registro lo aclara.
-- **Albergues.** El COE Nacional nombró uno, `a-43`. Va sin punto porque OpenStreetMap tiene dos escuelas con ese nombre, a unos 300 metros. El boletín 61 nombró el segundo, `a-44`; va sin punto porque la escuela no está en OpenStreetMap. Falta el de Atacames, sin nombre ni dirección: no se registra hasta saber dónde está.
+- **Albergues.** El COE Nacional nombró uno, `a-43`. Va sin punto porque OpenStreetMap tiene dos escuelas con ese nombre, a unos 300 metros. El boletín 61 nombró el segundo, `a-44`; va sin punto porque la escuela no está en OpenStreetMap. El de Atacames, `a-75`, se conoció el 26 (abajo).
 - **`v-64` y `v-68` hablan de tramos vecinos.** Al reabrir, hay que revisar los dos.
 
 ## Manabí, corte de la noche
@@ -56,10 +56,10 @@ Los comprueba `tests/emergencias-del-25.test.ts`.
 
 | Registro | Qué dice | Estado |
 |---|---|---|
-| `v-74` | Portoviejo: el Municipio pide evacuar Miraflores Alto (calle Chimborazo) y La Libertad 2 | `escalada` |
+| `v-74` | Portoviejo: el Municipio pide evacuar Miraflores Alto, La Libertad 2 y, desde el 26, Los Altares | `escalada` |
 | `v-75` | E15 San Mateo – San Lorenzo, en Piedra Larga (Manta) | `cerrada_total` |
 
-- **`v-74`** sale de El Diario, a las 20:11. Expreso también publicó el llamado. La nota manda al albergue municipal del complejo La California. `a-29` está en la Ciudad Deportiva California: parece el mismo lugar, pero falta confirmarlo.
+- **`v-74`** salió de El Diario el 25, a las 20:11, y se actualizó el 26 a las 12:48 con Vistazo (abajo). Expreso también publicó el llamado. La nota manda al albergue municipal del complejo La California. `a-29` está en la Ciudad Deportiva California: parece el mismo lugar, pero falta confirmarlo.
 - **`v-75`** sale de El Telégrafo, con el reporte del Ministerio de Infraestructura. Las rutas alternas son las que publicó Panorama Ecuador.
 
 ## Atacames, madrugada del 26
@@ -78,3 +78,29 @@ Los comprueba `tests/emergencias-del-25.test.ts`.
 | `v-43` | E15 «Y» del Salto – Chamanga – Pedernales, por deslizamientos. El paso parcial del 24 queda en `earlier` | `cerrada_total` |
 
 - **De quién es el dato.** Primicias, el 26 a las 09:17. Es más nuevo que el paso parcial que publicó Vistazo el 24.
+
+## Mediodía del 26
+
+| Registro | Qué dice | Estado |
+|---|---|---|
+| `v-74` | Portoviejo suma Los Altares a la evacuación y nombra otros seis sectores en alerta | `escalada` |
+| `a-75` | Albergue en la Unidad Educativa Atacames, para 100 personas | `activo` |
+| `a-43` | Margarita Cortés: 115 personas la noche del 25, con camas disponibles | `activo` |
+
+- **`v-74`.** Lo publicaron Vistazo (12:48) y Teleamazonas (12:34). Los seis sectores en alerta no tienen orden de salir: el registro los nombra aparte.
+- **`a-75`.** El Universo (12:52) lo llama «plantel Atacames». El punto es el de la Unidad Educativa Fiscal Atacames en OpenStreetMap.
+- **Camas.** Es lo que había al mediodía del 26. Puede cambiar el mismo día.
+
+## Tarde del 26
+
+| Registro | Qué dice | Estado |
+|---|---|---|
+| `v-77` | Vía Guayaquil – Santa Elena, km 31: contraflujo por un socavón cerca de Chanduy | `paso_parcial` |
+| `v-78` | Montañita – Olón cerrada en Playa Bruja. Sale de `v-31`, que la tenía con un carril | `cerrada_total` |
+| `v-79` | Santa Elena – Ancón cerrada en el sector de Tambo | `cerrada_total` |
+| `v-22` | E20: se suma el recinto Timbre, con un solo carril | `paso_parcial` |
+| `v-76` | Atacames: los barrios con agua y personas atrapadas, y el oleaje en 2 de Abril | `vigente` |
+| `v-80` | Ciudad de Esmeraldas: viviendas en riesgo en Coquito Alto; dañadas en Aire Libre y Lucha de los Pobres | `vigente` |
+
+- **De quién es el dato.** Todo es del ECU 911. Lo de Santa Elena lo publicó Extra (13:57); lo de Esmeraldas, Teleamazonas (13:18). Metro Ecuador publicó lo mismo de Chanduy y Timbre.
+- **Sin punto.** Las notas nombran el tramo o el barrio, no un lugar exacto.

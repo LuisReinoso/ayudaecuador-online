@@ -30,11 +30,14 @@ Estos son los lugares de `server/elNino2026Seed.ts` que recopiló Polimétrica, 
 
 ## Albergues del informe oficial
 
-La Secretaría Nacional de Gestión de Riesgos publica casi a diario un informe de situación con la lista de alojamientos temporales. El del 25 de diciembre, 16:20 (N.º 166), cuenta 39 abiertos, con 675 familias y 2.043 personas.
+La Secretaría Nacional de Gestión de Riesgos publica casi a diario un informe de situación con la lista de alojamientos temporales. El del 26 de diciembre, 10:49 (N.º 167), cuenta 42 abiertos, con 727 familias y 2.214 personas.
 
-- **Los que faltaban.** Son 30 y están en `server/alberguesOficiales.ts` (`a-45` a `a-74`), con el día en que abrieron y cuántas personas acogían.
+- **Los que faltaban.** Están en `server/alberguesOficiales.ts` (`a-45` a `a-74`, `a-76` a `a-78`), con el día en que abrieron y cuántas personas acogían.
 - **Los que ya estaban.** `a-18`, `a-19`, `a-23`, `a-29`, `a-36`, `a-37` y `a-42` pasan a la cifra y la fecha del informe. Lo anterior queda en `earlier`.
 - **Sin punto.** El informe no trae direcciones. Solo tres tienen un edificio seguro en OpenStreetMap (`a-54`, `a-65` y `a-72`). Los demás salen en la lista con su parroquia, sin punto en el mapa.
+- **Listos, sin abrir.** El informe pone a `a-21` (Portovelo) y `a-31` (Coliseo 3000, Machala) como «implementados». Quedan en la lista «Por confirmar» y dicen que hay que preguntar antes de ir. `a-20` (La Alborada 2, Santa Rosa) queda igual, porque parece la «Casa Comunal La Alborada» del informe.
+- **Cerrados.** `a-32` (CAMI Pascuales) y `a-50` (María Esperanza, Chamanga) salen de la lista: el informe dice que cerraron el 13 de noviembre y el 26 de diciembre.
+- **Aparte.** `a-43` y `a-75` siguen con El Universo como fuente, porque su dato de camas es de más tarde que el informe.
 - **Qué no se carga.** Los cerrados y los que figuran como «implementados», que están listos pero no han abierto. Tampoco se cambia el exgeriátrico de Manta (`a-28`): el informe lo da por abierto, pero no dice si recuperó cupo.
 
-Con un informe nuevo se actualizan la fecha, el enlace y la tabla de ese archivo. El que ya no figure como abierto se quita de la tabla solo si el informe lo da por cerrado.
+Con un informe nuevo se actualizan la fecha, el enlace y la tabla de ese archivo. El que el informe dé por cerrado lleva `cerrado` con el día y se queda en la tabla: así la web deja de mostrarlo abierto.
