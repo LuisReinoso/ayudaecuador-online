@@ -67,8 +67,9 @@ function ShelterSummary({ item: i, from, chevron, brief }: { item: Item; from: P
         <span className="pub-item__title">{shelterName(i.title)}</span>
         <span className="pub-item__meta">Albergue. {brief && i.city ? i.city : i.sub}</span>
         {!!more.length && <span className="pub-item__meta">{helpWords(more)}</span>}
-        {i.at
-          ? <time dateTime={i.at} className={`pub-item__meta${old ? ' pub-item__meta--old' : ''}`}>{old ? 'Sin confirmar desde el' : 'Abierto al'} {formatDay(i.at)}</time>
+        {i.unconfirmed
+          ? <span className="pub-item__meta pub-item__meta--old">Por confirmar. Pregunta antes de ir</span>
+          : i.at ? <time dateTime={i.at} className={`pub-item__meta${old ? ' pub-item__meta--old' : ''}`}>{old ? 'Sin confirmar desde el' : 'Abierto al'} {formatDay(i.at)}</time>
           : i.state && <span className="pub-item__meta pub-item__meta--old">{i.state.label}</span>}
       </span>
       {from && i.point && <span className="pub-item__aside">{formatKm(distanceKm(from, i.point))}</span>}
