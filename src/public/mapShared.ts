@@ -16,6 +16,8 @@ export interface PublicMapProps {
   area?: Area[];
   /** Alertas que se pintan por cantón mientras no hay una elegida. */
   alerts?: Item[];
+  /** Albergues que se cuentan por cantón: muchos no tienen punto exacto. */
+  shelters?: Item[];
   /** Troncal de la vía elegida: se dibuja tenue, debajo de su punto o su tramo. */
   route?: Route;
   selected?: string | null;

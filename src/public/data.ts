@@ -97,6 +97,8 @@ export interface Item {
   provinces: string[];
   /** Solo existe si la fuente trae coordenadas. Nunca se adivina a partir de una dirección. */
   point: Point | null;
+  /** Ciudad de un albergue: el mapa lo cuenta en su cantón. */
+  city?: string;
   /** Solo en alertas que nombran al menos una provincia. */
   zone?: Zone;
   /** Contornos que trae la propia alerta. Van de la menos a la más grave. */
@@ -488,6 +490,7 @@ export function readReviewed(body: any): ReviewedData {
         ...base,
         title: String(i.title).replace(/\s*\([^)]*\)$/, ''),
         ...(Array.isArray(i.help_types) ? { gives: i.help_types } : {}),
+        ...(i.city ? { city: i.city } : {}),
         action: { label: 'Buscar en Google Maps', href: searchUrl(`${where}, Ecuador`) },
       });
     } else if (i.category === 'acopio' && i.operational_status === 'activo') {

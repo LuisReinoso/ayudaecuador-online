@@ -3,7 +3,7 @@ import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { LatLng } from '../data/roadStretches';
 import { loadBoundaries, loadZone, placeAt, polygonsOf, PROVINCES, readBoundaries, type Boundaries, type Painted } from './boundaries';
-import { alertLevel, alertsByCanton, drawingRings, type CantonAlerts } from './alertMap';
+import { alertLevel, alertsByCanton, drawingRings, shelterLevel, sheltersByCanton, type CantonAlerts } from './alertMap';
 import { loadDrawing } from './cantonDrawing';
 import { SEVERITY, type Point } from './data';
 import { loadRoute } from './routes';
@@ -21,6 +21,10 @@ const LEVEL = { Minor: '#ffe08a', Moderate: '#ffcf4d', Severe: '#f08c00', Extrem
 const ROAD = '#5b6b7a';
 /** Cuántas alertas tiene un cantón. Los mismos colores de la lluvia; la leyenda va junto al mapa. */
 const COUNT = { wide: { color: '#ffd84a', opacity: 0.45 }, some: { color: '#f58a1c', opacity: 0.6 }, many: { color: '#c4161c', opacity: 0.6 } };
+/** Cuántos albergues tiene un cantón. En violeta: ni peligro, ni agua, ni los parques del mapa. */
+const SHELTERS = { wide: { color: '#a98bd0', opacity: 0.5 }, some: { color: '#7a4fb5', opacity: 0.6 }, many: { color: '#4d2485', opacity: 0.7 } };
+/** Más lejos, los puntos de los albergues taparían los cantones, que ya los cuentan. */
+const SHELTER_ZOOM = 8.5;
 /** Las que caben al tocar un cantón sin tapar el mapa. */
 const POPUP_ALERTS = 4;
 const LIMITS_CREDIT = 'Límites aproximados: <a href="https://www.datosabiertos.gob.ec/dataset/organizacion-territorial-parroquial" target="_blank" rel="noreferrer">Ministerio de Gobierno</a> (CC BY)';
@@ -43,7 +47,7 @@ function pin(className: string, text: string, size: number): L.DivIcon {
   return L.divIcon({ className: '', html: el, iconSize: [size, size] });
 }
 
-/** Lo que sale al tocar un cantón: sus alertas, para elegir una. */
+/** Lo que sale al tocar un cantón: sus alertas o sus albergues, para elegir uno. */
 function cantonPopup({ canton, named, wide }: CantonAlerts, choose: (id: string) => void): HTMLElement {
   const el = document.createElement('div');
   const name = document.createElement('strong');
@@ -68,7 +72,7 @@ function cantonPopup({ canton, named, wide }: CantonAlerts, choose: (id: string)
 }
 
 /** Mapa de OpenStreetMap: sin clave ni costo. */
-export default function PublicOsmMap({ points, from, fit, province, zone, area, alerts, route, selected, onSelect, wheelZoom }: PublicMapProps) {
+export default function PublicOsmMap({ points, from, fit, province, zone, area, alerts, shelters, route, selected, onSelect, wheelZoom }: PublicMapProps) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [zoom, setZoom] = useState(7);
@@ -128,12 +132,12 @@ export default function PublicOsmMap({ points, from, fit, province, zone, area, 
     if (chosen) {
       const [west, south, east, north] = chosen.box;
       map.fitBounds([[south, west], [north, east]], { padding: [16, 16], animate: false });
-    } else if (framed.length) frame(map, framed);
+    } else if (framed.length && !(shelters && !fit)) frame(map, framed);
     else map.fitBounds(COUNTRY, { padding: [4, 4], animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, key, province, zoomed]);
+  }, [map, key, province, zoomed, !!shelters]);
 
-  const counting = !!alerts?.length && !zoomed;
+  const counting = !!(alerts?.length || shelters?.length) && !zoomed;
   useEffect(() => {
     if (!counting) return;
     let alive = true;
@@ -141,9 +145,9 @@ export default function PublicOsmMap({ points, from, fit, province, zone, area, 
     return () => { alive = false; };
   }, [counting]);
 
-  const counts = useMemo(() => (alerts?.length && cantons && cantons !== 'failed'
-    ? alertsByCanton(alerts, cantons).filter((c) => !province || c.province === province)
-    : null), [alerts, cantons, province]);
+  const counts = useMemo(() => (cantons && cantons !== 'failed'
+    ? (shelters ? sheltersByCanton(shelters, cantons) : alertsByCanton(alerts ?? [], cantons)).filter((c) => !province || c.province === province)
+    : null), [alerts, shelters, cantons, province]);
   useEffect(() => {
     if (!map || !counting || !counts?.length) return;
     const layer = L.featureGroup().addTo(map);
@@ -154,7 +158,7 @@ export default function PublicOsmMap({ points, from, fit, province, zone, area, 
       const shape = exact.length
         ? polygonsOf(exact).map((rings) => rings.map((ring) => ring.map(([lng, lat]) => [lat, lng] as LatLng)))
         : drawingRings(canton).map((ring) => [ring]);
-      const { color, opacity } = COUNT[alertLevel(canton)];
+      const { color, opacity } = shelters ? SHELTERS[shelterLevel(canton)] : COUNT[alertLevel(canton)];
       L.polygon(shape, { pane: 'alertas', stroke: !exact.length, color: ZONE.edge, weight: 0.75, opacity: 0.5, fillColor: color, fillOpacity: opacity })
         .on('click', (e: L.LeafletMouseEvent) => {
           L.DomEvent.stopPropagation(e);
@@ -172,6 +176,13 @@ export default function PublicOsmMap({ points, from, fit, province, zone, area, 
       map.attributionControl.removeAttribution(LIMITS_CREDIT);
     };
   }, [map, counting, counts, limits, onSelect]);
+
+  // Un albergue sin punto exacto se muestra con todo su cantón.
+  useEffect(() => {
+    if (!map || !shelters || !selected || points.some((p) => p.id === selected)) return;
+    const canton = counts?.find((c) => c.named.some((i) => i.id === selected));
+    if (canton) map.fitBounds(L.latLngBounds(drawingRings(canton).flat()), { padding: [24, 24], animate: false });
+  }, [map, shelters, counts, selected, points]);
 
   useEffect(() => {
     setLimits(null);
@@ -300,7 +311,8 @@ export default function PublicOsmMap({ points, from, fit, province, zone, area, 
       draw(strong, '#ffffff', on ? 13 : 8);
       draw(strong, LINE[p.kind], on ? 8 : 4);
     }
-    for (const members of group(points, zoom, selected)) {
+    const shown = shelters && !province && zoom < SHELTER_ZOOM ? points.filter((p) => p.id === selected) : points;
+    for (const members of group(shown, zoom, selected)) {
       const [first] = members;
       if (members.length > 1) {
         L.marker(mean(members), { icon: pin(`pub-pin pub-pin--${first.kind} pub-pin--group`, String(members.length), 44), title: groupTitle(members) })
@@ -319,12 +331,12 @@ export default function PublicOsmMap({ points, from, fit, province, zone, area, 
     return () => {
       layer.remove();
     };
-  }, [map, points, zoom, selected, from, onSelect]);
+  }, [map, points, zoom, selected, from, onSelect, province, !!shelters]);
 
   return (
     <div className="pub-map__stack">
       <div ref={box} style={{ flex: 1, minHeight: 0, isolation: 'isolate' }} />
-      {counting && cantons === 'failed' && <p className="pub-map__card" role="status">No pudimos pintar las alertas en el mapa. Están todas en la lista.</p>}
+      {counting && cantons === 'failed' && <p className="pub-map__card" role="status">{shelters ? 'No pudimos contar los albergues por cantón. Están todos' : 'No pudimos pintar las alertas en el mapa. Están todas'} en la lista.</p>}
       {painted && (
         <p className="pub-map__card" role="status">
           {painted === 'failed'

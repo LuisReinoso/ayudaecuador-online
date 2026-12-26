@@ -378,6 +378,9 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
 .pub-rain--medio { fill: var(--pub-rain-mid); background: var(--pub-rain-mid); }
 .pub-rain--alto { fill: var(--pub-rain-high); background: var(--pub-rain-high); }
 .pub-rain--muy_alto { fill: var(--pub-rain-top); background: var(--pub-rain-top); }
+.pub-shelters--one { background: #cdbddc; }
+.pub-shelters--some { background: #aa90ca; }
+.pub-shelters--many { background: #7e61a3; }
 .pub-provincia__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--pub-s1) var(--pub-s4); padding-bottom: var(--pub-s3); border-bottom: 2px solid var(--pub-ink); }
 .pub-provincia__share { display: grid; gap: var(--pub-s4); padding-block: var(--pub-s5); border-block: 1px solid var(--pub-line); }
 .pub-provincia__index { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); column-gap: var(--pub-s6); }

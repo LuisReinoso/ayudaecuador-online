@@ -1,9 +1,9 @@
 import type { ECUADOR_MAP_VIEWBOX } from '../data/ecuadorProvinces';
 
-/** Los 222 cantones en un solo archivo liviano (scripts/cantones-dibujo.ts). Lo usan la lluvia y las alertas. */
+/** Los 222 cantones en un solo archivo liviano (scripts/cantones-dibujo.ts). Lo usan la lluvia, las alertas y los albergues. */
 export interface Drawing {
   viewBox: typeof ECUADOR_MAP_VIEWBOX;
-  cantons: { province: string; canton: string; dpa: string; /** Parroquias rurales, separadas por comas. */ rural: string; path: string }[];
+  cantons: { province: string; canton: string; dpa: string; /** Cabecera, solo si se llama distinto que el cantón. */ seat?: string; /** Parroquias rurales, separadas por comas. */ rural: string; path: string }[];
 }
 
 let drawing: Promise<Drawing> | null = null;

@@ -65,6 +65,8 @@ interface MapPanelProps {
   startOpen?: boolean;
   /** El mapa es lo principal de la página: se queda aunque no haya nada que marcar. */
   always?: boolean;
+  /** Cuenta los albergues por cantón, tengan o no un punto exacto. */
+  byCanton?: boolean;
   /** Qué significa cada punto. Va junto al mapa, siempre a la vista. */
   legend?: ReactNode;
   /** Lo que el mapa no muestra. Va encima, para que nadie crea que el mapa lo dice todo. */
@@ -78,15 +80,15 @@ export const MapPanel = (props: MapPanelProps) => <MapBoundary><Panel {...props}
  * Una vez creado se esconde en vez de destruirse.
  */
 function Panel({
-  mode, items, from, fit, province, selected, onSelect, label, primaryAction, startOpen = false, always = false, legend, notice,
+  mode, items, from, fit, province, selected, onSelect, label, primaryAction, startOpen = false, always = false, byCanton = false, legend, notice,
 }: MapPanelProps) {
   const [open, setOpen] = useState(startOpen);
   const [made, setMade] = useState(startOpen);
   const points = useMemo(
     () => items.flatMap((i) => (i.point
-      ? [{ id: i.id, title: i.title, stretch: i.stretch, kind: i.accepts || i.gives ? 'center' as const : i.state?.tone === 'danger' ? 'closed' as const : 'trouble' as const, ...i.point }]
+      ? [{ id: i.id, title: i.title, stretch: i.stretch, kind: byCanton || i.accepts || i.gives ? 'center' as const : i.state?.tone === 'danger' ? 'closed' as const : 'trouble' as const, ...i.point }]
       : [])),
-    [items]
+    [items, byCanton]
   );
   const alerts = useMemo(() => items.filter((i) => i.zone || i.area), [items]);
   const zoned = alerts.length > 0;
@@ -95,7 +97,7 @@ function Panel({
   const route = useMemo(() => (road ? { ref: road.route!, province: road.provinces[0] } : undefined), [road?.route, road?.provinces[0]]);
   const routed = items.some((i) => i.route);
   if (mode === 'none') return null;
-  const chosen = mode === 'tap' && items.find((i) => i.id === selected && i.point);
+  const chosen = mode === 'tap' && items.find((i) => i.id === selected && (i.point || byCanton));
   const visible = mode === 'side' || open;
   const toggle = mode === 'tap' && (
     <Button
@@ -120,11 +122,11 @@ function Panel({
         <div className="pub-map" role="region" aria-label={label} hidden={!visible}>
           <div className="pub-map__canvas">
             <Suspense fallback={null}>
-              <PublicOsmMap points={points} from={from} fit={fit} province={province} zone={alert?.zone} area={alert?.area} alerts={alerts} route={route} selected={selected} onSelect={onSelect} wheelZoom={mode === 'side'} />
+              <PublicOsmMap points={points} from={from} fit={fit} province={province} zone={alert?.zone} area={alert?.area} alerts={alerts} shelters={byCanton ? items : undefined} route={route} selected={selected} onSelect={onSelect} wheelZoom={mode === 'side'} />
             </Suspense>
           </div>
           {/* Debajo del mapa, nunca encima: tapaba los botones de acercar */}
-          {!!items.length && !points.length && !alert?.zone && !alert?.area && !route && (alert || !zoned) && (
+          {!!items.length && !points.length && !byCanton && !alert?.zone && !alert?.area && !route && (alert || !zoned) && (
             <p className="pub-map__card" role="status">
               {alert ? (alert.provinces.length ? 'Lee en la lista a qué lugares se refiere esta alerta.' : 'Esta alerta no nombra una provincia. Léela en la lista.') : 'Estos datos no tienen un punto exacto. Míralos en la lista.'}
             </p>

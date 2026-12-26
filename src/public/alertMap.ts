@@ -12,6 +12,24 @@ export const alertLevel = (c: CantonAlerts): AlertLevel => (c.named.length >= 3 
 
 const NOWHERE: Parish['geometry'] = { type: 'MultiPolygon', coordinates: [] };
 
+/** Cuántos albergues conocemos en el cantón: cuatro o más, dos o tres, o uno. */
+export const shelterLevel = ({ named }: CantonAlerts): AlertLevel => (named.length >= 4 ? 'many' : named.length >= 2 ? 'some' : 'wide');
+
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** Reparte los albergues por el cantón de su ciudad. Si la ciudad no se reconoce, queda solo en la lista. */
+export function sheltersByCanton(items: Item[], drawing: Drawing): CantonAlerts[] {
+  // Los cantones van al final: Sucre es un cantón y también la cabecera de 24 de Mayo
+  const cities = new Map([
+    ...drawing.cantons.filter((c) => c.seat).map((c) => [`${c.province}|${plain(c.seat!)}`, c.canton] as const),
+    ...drawing.cantons.map((c) => [`${c.province}|${plain(c.canton)}`, c.canton] as const),
+  ]);
+  const placed = items.flatMap((item) => (item.city && item.provinces.length === 1
+    ? [{ ...item, area: undefined, zone: { provinces: item.provinces, text: cities.get(`${item.provinces[0]}|${plain(item.city)}`) ?? item.city } }]
+    : []));
+  return alertsByCanton(placed, drawing).filter((c) => c.named.length).map((c) => ({ ...c, wide: [] }));
+}
+
 /** Reparte las alertas por cantón, con la misma regla con que se pinta una sola (`readZone`). Los que no tienen ninguna no salen. */
 export function alertsByCanton(items: Item[], { cantons }: Drawing): CantonAlerts[] {
   const places = new Map<string, Parish[]>();

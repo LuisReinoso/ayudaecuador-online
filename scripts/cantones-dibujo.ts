@@ -1,5 +1,5 @@
 /**
- * Dibujo liviano de los cantones para los mapas de lluvia y de alertas de todo el país.
+ * Dibujo liviano de los cantones para los mapas de lluvia, de alertas y de albergues de todo el país.
  * Corre con: node --import tsx scripts/cantones-dibujo.ts
  * Sale de public/geo/cantones.geojson (docs/LIMITES_TERRITORIALES.md). Cada vértice se lleva a una cuadrícula común,
  * así dos cantones vecinos siguen compartiendo el borde.
@@ -16,8 +16,11 @@ if (names.length !== features.length) throw new Error('Hay cantones sin provinci
 
 /** Parroquias rurales de cada cantón: una alerta puede nombrar solo la parroquia. */
 const rural = new Map<string, string[]>();
+/** Cabecera de cada cantón: Bahía de Caráquez es la de Sucre. */
+const seats = new Map<string, string>();
 for (const file of fs.readdirSync('public/geo/parroquias').filter((f) => f.endsWith('.geojson')).sort()) {
   for (const { properties: p } of JSON.parse(fs.readFileSync(`public/geo/parroquias/${file}`, 'utf8')).features) {
+    if (p.dpa_canton && p.tipo === 'cabecera_cantonal') seats.set(p.dpa_canton, properName(p.parroquia));
     if (p.dpa_canton && p.tipo === 'rural') rural.set(p.dpa_canton, [...(rural.get(p.dpa_canton) ?? []), properName(p.parroquia)]);
   }
 }
@@ -60,7 +63,8 @@ const cantons = features.map(({ properties, geometry }: any, i: number) => {
     const [px, py] = ring[n - 1];
     return `l${x - px} ${y - py}`;
   }).join('') + 'z').join('');
-  return { province: names[i].province, canton: names[i].name, dpa: properties.dpa_canton, rural: (rural.get(properties.dpa_canton) ?? []).join(), path };
+  const seat = seats.get(properties.dpa_canton);
+  return { province: names[i].province, canton: names[i].name, dpa: properties.dpa_canton, ...(seat && seat !== names[i].name ? { seat } : {}), rural: (rural.get(properties.dpa_canton) ?? []).join(), path };
 });
 
 fs.writeFileSync('public/geo/cantones-dibujo.json', `${JSON.stringify({
