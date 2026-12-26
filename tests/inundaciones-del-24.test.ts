@@ -16,10 +16,10 @@ const ALERTAS = ['v-36', 'v-37', 'v-38'].map(registro);
 const SIGUEN_CERRADAS = ['v-05', 'v-15', 'v-17'].map(registro);
 
 describe('inundaciones y vías cerradas del 24 de diciembre', { timeout: 60000 }, () => {
-  it('las alertas son del 24, sin punto en el mapa y sin pendientes', () => {
+  it('las alertas nacen el 24, sin punto en el mapa y sin pendientes', () => {
     for (const r of ALERTAS) {
       assert.equal(r.category, 'alerta', r.id);
-      assert.match(r.published_at, /^2026-12-24T/, r.id);
+      assert.match((r.earlier?.at(-1) ?? r).published_at, /^2026-12-24T/, r.id);
       assert.equal(r.needs_verification, false, r.id);
       assert.equal(r.latitude, undefined, r.id);
     }
@@ -70,7 +70,7 @@ describe('inundaciones y vías cerradas del 24 de diciembre', { timeout: 60000 }
       const mareas = vistas.get('in_seed_v-38')!;
       assert.deepEqual(mareas.provinces, []);
       assert.match(mareas.sub, /^Costa y Galápagos\. /);
-      assert.match(mareas.text!, /Guayaquil 07:54 y 20:35/);
+      assert.match(mareas.text!, /26 de diciembre a las 21:21/);
       assert.deepEqual(vistas.get('in_seed_v-36')!.provinces, ['Guayas']);
       assert.ok(vistas.get('in_seed_v-36')!.zone);
     } finally {
