@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { describe, it } from 'node:test';
-import { alertLevel, alertsByCanton, drawingRings } from '../src/public/alertMap.ts';
+import { alertLevel, alertsByCanton, drawingRings, shelterLevel, sheltersByCanton } from '../src/public/alertMap.ts';
+import { EL_NINO_2026_RECORDS } from '../server/elNino2026Seed.ts';
 import { PROVINCES } from '../src/public/boundaries.ts';
 import type { Item } from '../src/public/data.ts';
 
@@ -45,6 +46,32 @@ describe('mapa de alertas por cantón', () => {
       for (const [lat, lng] of drawingRings(c).flat()) {
         assert.ok(lat > sur - margen && lat < norte + margen && lng > oeste - margen && lng < este + margen, `${c.canton}: ${lat}, ${lng}`);
       }
+    }
+  });
+});
+
+describe('mapa de albergues por cantón', () => {
+  const albergue = (id: string, province: string, city?: string): Item => ({ id, title: id, sub: '', provinces: [province], city, point: null, facts: [], at: '', freshHours: 48, source: null });
+  const cuenta = (...items: Item[]) => new Map(sheltersByCanton(items, dibujo).map((c) => [`${c.province}|${c.canton}`, c]));
+
+  it('cuenta cada albergue en el cantón de su ciudad, aunque la cabecera se llame distinto', () => {
+    const cantones = cuenta(albergue('a', 'Manabí', 'Bahía de Caráquez'), albergue('b', 'Manabí', 'Sucre'), albergue('c', 'Galápagos', 'Puerto Ayora'), albergue('d', 'Esmeraldas', 'Coronel Carlos Concha Torres'));
+    assert.deepEqual([...cantones.keys()].sort(), ['Esmeraldas|Esmeraldas', 'Galápagos|Santa Cruz', 'Manabí|Sucre']);
+    assert.deepEqual(cantones.get('Manabí|Sucre')!.named.map((i) => i.id), ['a', 'b']);
+  });
+
+  it('una ciudad que no se reconoce no pinta nada, ni la provincia entera', () => {
+    assert.equal(cuenta(albergue('a', 'Manabí', 'Por confirmar'), albergue('b', 'Manabí'), albergue('c', 'Azuay', 'Manta')).size, 0);
+  });
+
+  it('el color sube con dos y con cuatro albergues', () => {
+    const nivel = (n: number) => shelterLevel(cuenta(...Array.from({ length: n }, (_, i) => albergue(String(i), 'Manabí', 'Manta'))).get('Manabí|Manta')!);
+    assert.deepEqual([1, 2, 3, 4].map(nivel), ['wide', 'some', 'some', 'many']);
+  });
+
+  it('todos los albergues publicados caen en el cantón de su registro', () => {
+    for (const r of EL_NINO_2026_RECORDS.filter((x) => x.category === 'albergue' && x.is_public && x.dpa_canton)) {
+      assert.deepEqual(sheltersByCanton([albergue(r.id, r.province, r.city)], dibujo).map((c) => c.dpa), [r.dpa_canton], r.id);
     }
   });
 });

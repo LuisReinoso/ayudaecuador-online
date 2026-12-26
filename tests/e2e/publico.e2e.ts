@@ -318,6 +318,35 @@ test('PUB-29 · El mapa de alertas nunca queda vacío', async ({ page, abrir }, 
   }
 });
 
+test('PUB-30 · Los albergues se ven por cantón, con o sin punto exacto', async ({ page, abrir }, info) => {
+  await abrir('mapa');
+  await page.getByRole('radio', { name: 'Albergues' }).check({ force: true });
+  const mapa = page.locator('.leaflet-container');
+  const pintados = page.locator('.leaflet-alertas-pane path');
+  await expect(pintados.first()).toBeAttached();
+  const enElPais = await pintados.count();
+  expect(enElPais).toBeGreaterThan(20);
+  await expect(page.getByRole('list', { name: 'Qué significa cada color' })).toContainText('1 albergue');
+  await expect(page.locator('.pub-map .pub-pin')).toHaveCount(0);
+
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Los Ríos');
+  await expect.poll(() => pintados.count()).toBeLessThan(enElPais);
+  await expect(page.locator('.leaflet-limites-pane path').first()).toBeAttached();
+  await expect(page.locator('.pub-map .pub-pin--trouble')).toHaveCount(0);
+  await expect(page.locator('.pub-map .pub-pin--center').first()).toBeVisible();
+  const puntos = await page.locator('.pub-map .pub-pin').count();
+
+  // Un cantón pintado, cerca del centro de la provincia
+  const caja = (await mapa.boundingBox())!;
+  await mapa.click({ position: { x: caja.width / 2, y: caja.height * 0.6 } });
+  const ficha = page.locator('.pub-map-alerts');
+  await expect(ficha).toContainText(/^Cantón /);
+  await ficha.getByRole('button').first().click();
+  if (info.project.name === 'celular') await expect(page.locator('.pub-map__card')).toContainText('Los Ríos');
+  expect(await page.locator('.pub-map .pub-pin').count()).toBeLessThanOrEqual(puntos);
+  await expect(mapa).toBeVisible();
+});
+
 test('PUB-21 · Ver una alerta del INAMHI con su zona', async ({ page, abrir }) => {
   const cuadro = (lat: number, lng: number, lado: number) => [[[lat, lng], [lat + lado, lng], [lat + lado, lng + lado], [lat, lng + lado], [lat, lng]]];
   const hora = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
