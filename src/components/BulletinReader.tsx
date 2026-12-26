@@ -34,7 +34,7 @@ export default function BulletinReader({ onSent }: { onSent: () => void }) {
       const { shelters, announced } = readBulletin(await readPdf(pdf));
       const open = shelters.filter((s) => s.status === 'abierto').length;
       if (!shelters.length) {
-        setError('No encontramos una tabla de albergues en ese PDF. Por ahora solo se lee la del informe nacional de Gestión de Riesgos.');
+        setError('No pudimos leer una tabla de albergues en ese PDF. Funciona con el informe nacional de Gestión de Riesgos; algunos provinciales usan otro formato.');
         return;
       }
       const published = ((await res.json()).items ?? []).filter((i: { category: string }) => i.category === 'albergue');
