@@ -23,7 +23,7 @@ const ESPERADO: Record<string, [estado: string, canton: string]> = {
   'v-76': ['vigente', '0806'],
 };
 const registros = new Map(EL_NINO_2026_RECORDS.map((r) => [r.id, r]));
-const MEDIO: Record<string, string> = { 'v-43': 'Primicias', 'v-59': 'El Universo', 'v-74': 'El Diario', 'v-75': 'El Telégrafo', 'v-76': 'Metro Ecuador' };
+const MEDIO: Record<string, string> = { 'v-43': 'Primicias', 'v-59': 'El Universo', 'v-74': 'Vistazo', 'v-75': 'El Telégrafo', 'v-76': 'Metro Ecuador' };
 const parroquias = (province: string) => {
   const mapa = path.resolve(import.meta.dirname, '../public/geo/parroquias', `${PROVINCES[province].code}.geojson`);
   return readBoundaries(JSON.parse(fs.readFileSync(mapa, 'utf8')).features).parishes;
@@ -62,8 +62,10 @@ describe('emergencias del 25 de diciembre', { timeout: 60000 }, () => {
 
   it('el pedido de evacuar en Portoviejo dice dónde y qué hacer', () => {
     const { title, summary, address_or_ref: lugar } = registros.get('v-74')!;
-    for (const sector of [/Miraflores Alto/, /La Libertad 2/]) for (const texto of [title, summary, lugar!]) assert.match(texto, sector);
+    for (const sector of [/Miraflores Alto/, /Los Altares/, /La Libertad 2/]) for (const texto of [title, summary, lugar!]) assert.match(texto, sector);
     assert.match(summary, /calle Chimborazo/);
+    assert.match(summary, /calle Manuel Moreira/);
+    assert.deepEqual(registros.get('v-74')!.earlier!.map((e) => e.source_name), ['El Diario']);
     assert.match(summary, /albergue municipal del complejo La California/);
     assert.match(summary, /911/);
   });
