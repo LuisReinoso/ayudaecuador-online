@@ -41,3 +41,11 @@ La Secretaría Nacional de Gestión de Riesgos publica casi a diario un informe 
 - **Qué no se carga.** Los cerrados y los que figuran como «implementados», que están listos pero no han abierto. Tampoco se cambia el exgeriátrico de Manta (`a-28`): el informe lo da por abierto, pero no dice si recuperó cupo.
 
 Con un informe nuevo se actualizan la fecha, el enlace y la tabla de ese archivo. El que el informe dé por cerrado lleva `cerrado` con el día y se queda en la tabla: así la web deja de mostrarlo abierto.
+
+## Acopios de Quito (26 de diciembre)
+
+`a-79` a `a-87` son los nueve puntos de la campaña municipal «Dona con Corazón», en `server/acopiosQuito.ts`.
+
+- **Fuente.** Metro Ecuador, el 26 a las 16:55, con las direcciones y los horarios del Municipio. Ocho de los nueve ya estaban en la lista de Quito Informa del 8 de diciembre; el de Calderón es nuevo.
+- **Fin de semana.** Solo atiende el del Bicentenario.
+- **Mapa.** Llevan punto el CCI y el Patronato, que están en OpenStreetMap. Los demás van en la lista con su dirección.
