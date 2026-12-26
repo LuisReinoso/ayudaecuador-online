@@ -7,6 +7,12 @@ const seedOf = (id: string) => /seed_.+$/.exec(id)?.[0] ?? id;
 const fact = (item: Item, label: string) => item.facts.find(([name]) => name === label)?.[1] ?? null;
 const newest = (a: { updatedAt: string }, b: { updatedAt: string }) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
 
+/** «Quinindé: río desbordado en Cube» nombra el cantón, que se reconoce más que la parroquia. */
+function placeOf({ title, city, provinces }: Item): string | undefined {
+  const named = /^(\p{Lu}[\p{L}.]*(?: (?:(?:de|del|la|el|los|las) )*\p{Lu}[\p{L}.]*)*):/u.exec(title)?.[1];
+  return city && named && !provinces.includes(named) ? named : city;
+}
+
 /** Un registro revisado no trae nivel oficial: no se le pone uno. */
 const toAlert = (item: Item): SituationAlert => ({
   id: item.id,
@@ -15,6 +21,7 @@ const toAlert = (item: Item): SituationAlert => ({
   level: null,
   verified: !item.unconfirmed,
   provinces: item.provinces,
+  city: placeOf(item),
   issuer: '',
   sourceLabel: null,
   sourceUrl: item.source,
@@ -30,6 +37,7 @@ const toRoad = (item: Item): SituationRoad => ({
   stateLabel: item.state?.label,
   urgency: item.state?.tone === 'danger' ? 'critica' : 'media',
   province: item.provinces[0] ?? '',
+  city: item.city,
   latitude: item.point?.lat ?? null,
   longitude: item.point?.lng ?? null,
   approximateLocation: false,
@@ -37,9 +45,10 @@ const toRoad = (item: Item): SituationRoad => ({
   updatedAt: item.at,
 });
 
-function join<T extends { id: string }>(main: T[], extra: T[]): T[] {
+function join<T extends { id: string; city?: string }>(main: T[], extra: T[]): T[] {
   const known = new Set(main.map((item) => seedOf(item.id)));
-  return [...main, ...extra.filter((item) => !known.has(seedOf(item.id)))];
+  const cities = new Map(extra.map((item) => [seedOf(item.id), item.city]));
+  return [...main.map((item) => ({ ...item, city: item.city ?? cities.get(seedOf(item.id)) })), ...extra.filter((item) => !known.has(seedOf(item.id)))];
 }
 
 /** Lo más nuevo primero, como en el mapa. */
