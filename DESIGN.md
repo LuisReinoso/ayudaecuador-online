@@ -95,7 +95,7 @@ Compartidos por Donar y Mapa:
 - **Puntos clave** (`keyPoints.ts`): debajo del mapa, una tabla de hasta seis renglones con lo que hay que saber de cada tema. Sale de los mismos datos de la lista y siempre termina con qué cuidar. El detalle va después.
 - **Ya se puede pasar** (`ReopenedRoads.tsx`): las vías que el equipo marca «Habilitada» salen plegadas debajo de los puntos clave durante 48 horas. Llevan la fuente solo si se agregó al reabrirlas. No se guardan en el teléfono, y si otra lista todavía da la vía por afectada, no salen.
 - **Orden de los temas:** vías, lluvia, alertas y albergues. `#mapa` abre en las vías. Los nombres van en una sola línea.
-- **Lluvia** (`views/Lluvia.tsx`): todo el país por cantón, hoy y mañana. Al tocar un cantón el mapa se acerca a su provincia. El dibujo es `public/geo/cantones-dibujo.json` (32 KB comprimido), que sale de `scripts/cantones-dibujo.ts`. Siempre dice que es un pronóstico y no una alerta, y que poca lluvia no significa que no haya peligro.
+- **Lluvia** (`views/Lluvia.tsx`): todo el país por cantón, hoy y mañana. Al tocar un cantón el mapa se acerca a su provincia y unas barras dicen en qué parte del día se espera más; van sin los colores de los niveles, que son para el día entero. El dibujo es `public/geo/cantones-dibujo.json` (32 KB comprimido), que sale de `scripts/cantones-dibujo.ts`. Siempre dice que es un pronóstico y no una alerta, y que poca lluvia no significa que no haya peligro.
 - **Fondo apagado,** para que manden los puntos y las vías.
 - **Grupos:** los puntos que se taparían se juntan con su número. Al tocar, el mapa se acerca.
 - **Manda la dirección escrita.** «Cómo llegar» usa la dirección, no las coordenadas, y se avisa que los puntos son aproximados.
