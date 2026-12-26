@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { place } from '../components/centerWords';
 import { useOnlineStatus } from '../components/PWAInstallButton';
 import { HELP_HOURS, type HelpPlace, type HelpType } from '../types/centerHelp';
-import { byDistance, byPlace, formatAge, isOld, locate, useApi, useReviewed, type Item, type Layer, type Point } from './data';
+import { byDistance, byPlace, formatDay, isOld, locate, useApi, useReviewed, type Item, type Layer, type Point } from './data';
 
 /** Lugares que el propio centro o el equipo publicó como «aquí se entrega». */
 export const readPlaces = (body: any): Item[] =>
@@ -29,7 +29,7 @@ export const readPlaces = (body: any): Item[] =>
  */
 export const asShelter = (i: Item): Item => ({
   ...i, gives: ['techo', ...(i.gives ?? []).filter((t) => t !== 'techo')], dated: true,
-  state: isOld(i) ? { tone: 'warn', label: i.at ? `Dato de ${formatAge(i.at)}` : 'Dato sin fecha' } : i.state,
+  state: isOld(i) ? { tone: 'warn', label: i.at ? `Sin confirmar desde el ${formatDay(i.at)}` : 'Dato sin fecha' } : i.state,
 });
 
 /** Lo vencido solo se muestra si lleva su aviso: un albergue sí, lo que publicó un centro no, aunque el teléfono lo tenga guardado. */
@@ -40,7 +40,8 @@ export function pickHelp(items: Item[], want: HelpType[], province: string, from
   // Un albergue puede quedar viejo con la página abierta: su aviso se calcula cada vez.
   const found = items.map((i) => (i.dated ? asShelter(i) : i)).filter((i) =>
     (!want.length || i.gives!.some((t) => want.includes(t))) && (!province || i.provinces.includes(province)) && !hidden(i));
-  const sorted = from ? byDistance(found, from) : found;
+  // Sin ubicación, primero los centros que confirman cada día qué entregan: con muchos albergues quedaban tras «Ver más»
+  const sorted = from ? byDistance(found, from) : [...found.filter((i) => !i.dated), ...found.filter((i) => i.dated)];
   return [...sorted.filter((i) => !isOld(i)), ...sorted.filter(isOld)];
 }
 

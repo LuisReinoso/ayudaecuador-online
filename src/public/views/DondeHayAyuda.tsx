@@ -3,6 +3,8 @@ import { ButtonLink, LoadError, Skeleton } from '../design/ui';
 import { useReviewed } from '../data';
 import { pickHelp, useHelp } from '../help';
 import { ItemList } from '../ItemList';
+import { ShelterList } from '../ShelterList';
+import { MANY_SHELTERS, ShelterTable } from '../ShelterTable';
 import { MapPanel, useMapMode } from '../MapPanel';
 import { PlaceFilter } from '../PlaceFilter';
 import { ReviewedStatus } from '../ReviewedStatus';
@@ -37,6 +39,11 @@ export default function DondeHayAyuda({ near }: { near: Near }) {
   // Sin ningún punto en todo el país, un mapa vacío solo quita sitio
   const beside = mode === 'side' && !!items?.some((i) => i.point);
   const shelters = (!type || type === 'techo') && !!reviewed.data;
+
+  // En todo el país se elige primero la provincia. Con ubicación, la lista ya va por cercanía; y si se tocó un albergue en el mapa, sale su fila.
+  const dated = found?.filter((i) => i.dated) ?? [];
+  const table = !province && !near.at && dated.length > MANY_SHELTERS && !dated.some((i) => i.id === selected);
+  const others = found?.filter((i) => !i.dated) ?? [];
 
   const map = (
     <MapPanel mode={mode} items={found ?? []} fit={near.at ? 5 : undefined} province={province} from={near.at} selected={selected} onSelect={setSelected} label="Mapa: dónde hay ayuda" />
@@ -87,12 +94,12 @@ export default function DondeHayAyuda({ near }: { near: Near }) {
 
       <div className="pub-stack pub-stack--loose">
         <section className="pub-stack" aria-labelledby="ayuda-lista">
-          <h2 className="pub-h2" id="ayuda-lista" aria-live="polite">
+          <h2 className="pub-h2" id="ayuda-lista" tabIndex={-1} aria-live="polite">
             {option.title}{province ? ` en ${province}` : near.at && hasPoints ? ' cerca de ti' : ''}
           </h2>
           {!!found?.length && (
             <p className="pub-item__meta pub-prose">
-              No sabemos si queda espacio o si alcanza para todos. Antes de salir, mira las <a href="#vias">vías cerradas</a>.
+              Puede estar lleno. Antes de salir, mira las <a href="#vias">vías cerradas</a>.
             </p>
           )}
           {near.at && hasPoints && <p className="pub-item__meta">Distancia en línea recta. Por carretera puede ser más.</p>}
@@ -100,8 +107,19 @@ export default function DondeHayAyuda({ near }: { near: Near }) {
           {failed && <LoadError what="todos los lugares" onRetry={retry} />}
           {shelters && <ReviewedStatus {...reviewed} available what="albergues" />}
           {!found && !failed && <Skeleton rows={3} />}
-          {!!found?.length && (
-            <ItemList key={type + province} items={found} from={near.at} page={10} selected={selected} onSelect={setSelected} follow={beside} />
+          {table && !!others.length && <ItemList items={others} page={5} selected={selected} onSelect={setSelected} follow={beside} />}
+          {table && (
+            <ShelterTable
+              items={dated}
+              onProvince={(p) => {
+                setProvince(p);
+                // La tabla desaparece: el foco pasa al título, que dice la provincia elegida
+                requestAnimationFrame(() => document.getElementById('ayuda-lista')?.focus());
+              }}
+            />
+          )}
+          {!table && !!found?.length && (
+            <ShelterList key={type + province} items={found} from={near.at} page={10} selected={selected} onSelect={setSelected} follow={beside} />
           )}
           {found?.length === 0 && !failed && (
             <p>
@@ -121,7 +139,7 @@ export default function DondeHayAyuda({ near }: { near: Near }) {
           <ul className="pub-notes">
             <li><strong>No los publica cualquiera.</strong> Lo hace el encargado de un centro ya aprobado, o el equipo.</li>
             <li><strong>Hay que confirmarlos cada día.</strong> Si pasan {HELP_HOURS} horas sin que nadie lo haga, el lugar deja de salir.</li>
-            <li><strong>Los albergues son aparte.</strong> Vienen de lo que publican instituciones y medios. Mira de cuándo es el dato.</li>
+            <li><strong>Los albergues son aparte.</strong> Vienen de lo que publican instituciones y medios. Los que nadie ha confirmado en 2 días van al final, aparte.</li>
             <li><strong>Aquí se recibe ayuda.</strong> Para llevarla, ve a <a href="#donar">Quiero donar</a>.</li>
           </ul>
         </section>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, CloudRain, House, TrafficCone, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { ChevronRight, CloudRain, House, Map as MapIcon, TrafficCone, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatWhen, GENERAL_GOODS, isOld, useAsking, useRain, useSituation, type Item, type Layer } from '../data';
 import { ItemList } from '../ItemList';
 import { useWall, WallPosts } from '../WallPosts';
@@ -153,7 +153,7 @@ export function Situation() {
   const [ref, near] = useNearScreen<HTMLElement>();
   return (
     <section className="pub-home__now" aria-labelledby="mas-situacion" ref={ref}>
-      <h2 className="pub-h2" id="mas-situacion">Qué está pasando</h2>
+      <h2 className="pub-h2 pub-home__part" id="mas-situacion"><MapIcon size={26} strokeWidth={2.25} aria-hidden="true" /> Información</h2>
       {near ? <News /> : <Skeleton rows={3} />}
       <p className="pub-soft">Lo publicaron instituciones y medios. Puede cambiar en cualquier momento.</p>
     </section>
