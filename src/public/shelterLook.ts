@@ -1,4 +1,4 @@
-import { Church, HeartPulse, House, School, Store, Volleyball, type LucideIcon } from 'lucide-react';
+import { Building2, Church, HeartPulse, House, School, Shield, Store, Volleyball, type LucideIcon } from 'lucide-react';
 
 /** El tipo de edificio se reconoce antes que su nombre. */
 const KINDS: [test: RegExp, icon: LucideIcon, label: string][] = [
@@ -7,6 +7,8 @@ const KINDS: [test: RegExp, icon: LucideIcon, label: string][] = [
   [/coliseo|deportiv|polifuncional/i, Volleyball, 'Coliseo'],
   [/cami\b|m[eé]dico|hospital/i, HeartPulse, 'Centro de salud'],
   [/mercado/i, Store, 'Mercado'],
+  [/\bupc\b|polic[ií]a/i, Shield, 'Policía'],
+  [/\bsede\b|edificio|municipal\b|plan habitacional/i, Building2, 'Edificio'],
 ];
 
 export function shelterKind(title: string): { icon: LucideIcon; label: string } {
