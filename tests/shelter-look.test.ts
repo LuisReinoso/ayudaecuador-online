@@ -9,6 +9,9 @@ it('un albergue se nombra por su edificio, sin repetir «Albergue en…»', () =
     ['Albergue en el Coliseo 3000', 'Coliseo 3000', 'Coliseo'],
     ['Albergue municipal CAMI Fertisa', 'CAMI Fertisa', 'Centro de salud'],
     ['Alojamiento temporal de Portovelo', 'Alojamiento temporal de Portovelo', 'Albergue'],
+    ['Albergue en la UPC de Pimocha', 'UPC de Pimocha', 'Policía'],
+    ['Albergue en la sede barrial Entre Ríos', 'Sede barrial Entre Ríos', 'Edificio'],
+    ['Refugio en la Casa Comunal El Valle', 'Casa Comunal El Valle', 'Albergue'],
     ['Refugio Las Palmas', 'Las Palmas', 'Albergue'],
     ['Albergue en la iglesia San Juan Bautista', 'Iglesia San Juan Bautista', 'Iglesia'],
   ];
