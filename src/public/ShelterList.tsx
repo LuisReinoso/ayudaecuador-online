@@ -1,13 +1,16 @@
 import type { ComponentProps } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { isOld } from './data';
+import { asShelter } from './help';
 import { ItemList } from './ItemList';
 
 /**
  * Primero lo que alguien confirmó hace poco. Lo demás no se esconde, porque un albergue suele durar semanas,
  * pero va aparte y dice por qué.
  */
-export function ShelterList({ items, selected, ...rest }: ComponentProps<typeof ItemList>) {
+export function ShelterList({ items: all, selected, ...rest }: ComponentProps<typeof ItemList>) {
+  // En «Dónde hay ayuda» también vienen los centros, que no son albergues
+  const items = all.map((i) => (i.gives && !i.dated ? i : asShelter(i)));
   const recent = items.filter((i) => !isOld(i));
   const older = items.filter(isOld);
   const list = { selected, ...rest };

@@ -99,7 +99,7 @@ export default function DondeHayAyuda({ near }: { near: Near }) {
           </h2>
           {!!found?.length && (
             <p className="pub-item__meta pub-prose">
-              No sabemos si queda espacio o si alcanza para todos. Antes de salir, mira las <a href="#vias">vías cerradas</a>.
+              Puede estar lleno. Antes de salir, mira las <a href="#vias">vías cerradas</a>.
             </p>
           )}
           {near.at && hasPoints && <p className="pub-item__meta">Distancia en línea recta. Por carretera puede ser más.</p>}

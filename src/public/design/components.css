@@ -133,6 +133,8 @@ button.pub-item__head:hover .pub-item__title { text-decoration: underline; text-
 .pub-item__gives { font-size: var(--pub-t-body); font-weight: 600; line-height: 1.35; }
 .pub-item__aside { font-size: var(--pub-t-meta); font-weight: 700; white-space: nowrap; }
 .pub-item__meta { font-size: var(--pub-t-meta); line-height: 1.45; text-wrap: pretty; color: var(--pub-ink-2); }
+.pub-item__meta--old { color: var(--pub-warn); font-weight: 600; }
+.pub-kind { display: grid; place-items: center; flex: none; align-self: start; width: 3.25rem; height: 3.25rem; border-radius: var(--pub-r-control); background: var(--pub-sunken); color: var(--pub-ink-2); }
 .pub-item__chevron { color: var(--pub-ink-2); transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); }
 [aria-expanded='true'] > .pub-item__chevron { transform: rotate(180deg); }
 h3.pub-item__head .pub-item__meta { font-size: var(--pub-t-body); color: var(--pub-ink); }
