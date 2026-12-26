@@ -48,10 +48,6 @@ function goToSection(id: string) {
   section?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
 }
 
-/** El título de lo último que se supo. */
-const newest = (items: { title: string; updatedAt: string }[]) =>
-  items.reduce<{ title: string; updatedAt: string } | null>((last, i) => (!last || i.updatedAt > last.updatedAt ? i : last), null)?.title ?? '';
-
 function plural(count: number, one: string, many: string): string {
   return count === 1 ? one : many;
 }
@@ -168,9 +164,9 @@ export default function CitizenHome({
 
   const place = province || 'Ecuador';
   const counts = [
-    { href: '#alertas', id: 'alertas', feed: alerts, value: visibleAlerts.length, last: newest(visibleAlerts), one: 'alerta activa', many: 'alertas activas' },
-    { href: '#vias', id: 'vias', feed: roads, value: visibleRoads.length, last: newest(visibleRoads), one: 'vía afectada', many: 'vías afectadas' },
-    { href: '#puntos', id: 'puntos', feed: null, value: listed.length, last: '', one: 'punto de donación', many: 'puntos de donación' },
+    { href: '#alertas', id: 'alertas', feed: alerts, value: visibleAlerts.length, one: 'alerta activa', many: 'alertas activas' },
+    { href: '#vias', id: 'vias', feed: roads, value: visibleRoads.length, one: 'vía afectada', many: 'vías afectadas' },
+    { href: '#puntos', id: 'puntos', feed: null, value: listed.length, one: 'punto de donación', many: 'puntos de donación' },
   ].map(({ feed, ...item }) => ({
     ...item,
     waiting: feed?.status === 'loading',
@@ -238,7 +234,6 @@ export default function CitizenHome({
                     : item.missing
                       ? `No pudimos cargar ${item.many}`
                       : `${item.value} ${plural(item.value, item.one, item.many)}`}
-                  {!item.waiting && item.last && <span className="pub-news__last">Lo más nuevo: {item.last}</span>}
                 </span>
                 <ArrowRight size={22} strokeWidth={2.25} aria-hidden="true" />
               </a>
