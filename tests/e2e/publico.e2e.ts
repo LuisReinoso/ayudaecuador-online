@@ -33,7 +33,9 @@ test('PUB-01 · Portada', async ({ page, abrir }, info) => {
   const menu = page.getByRole('navigation', { name: 'Menú' });
   await expect(menu).toBeVisible({ visible: info.project.name === 'celular' });
   if (info.project.name === 'celular') await expect(menu.getByRole('link', { name: 'Ayuda' })).toHaveAttribute('aria-current', 'page');
-  const situacion = page.getByRole('region', { name: 'Qué está pasando' });
+  // La portada tiene las dos partes del menú, con los mismos nombres
+  await expect(page.getByRole('region', { name: 'Ayuda', exact: true })).toBeVisible();
+  const situacion = page.getByRole('region', { name: 'Información' });
   await situacion.scrollIntoViewIfNeeded();
   await expect(situacion.getByText('Cargando…')).toHaveCount(0);
   await expect(situacion.getByRole('link').first()).toBeVisible();
