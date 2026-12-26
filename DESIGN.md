@@ -6,13 +6,13 @@ Vale para `src/public/` y para el panel del equipo (`src/AdminApp.tsx`), que usa
 
 ## Principios
 
-1. **La portada primero pregunta.** La primera pantalla tiene tres acciones, dos entradas más discretas (dónde hay ayuda y consultar mi pedido) y el 911. Enseguida, cómo está la situación. Cada enlace sale una sola vez.
+1. **La portada primero pregunta.** Tiene las dos partes del menú, con los mismos nombres: Ayuda e Información. En Ayuda hay una sola acción principal, «Necesito ayuda»; dónde hay ayuda, donar y reportar van en renglones iguales, y consultar un pedido es una línea al final, para quien ya pidió. El 911 está siempre arriba. Cada enlace sale una sola vez.
 2. **Una decisión a la vez.** Una pantalla, una acción principal. Los detalles se abren al tocarlos.
 3. **La letra manda.** La jerarquía sale del tamaño y del peso, no de cajas ni adornos.
 4. **Sin señal también sirve.** Todo funciona como lista. El mapa es un extra y nunca puede romper la página.
 5. **Decir solo lo que sabemos.** Cada dato lleva su fecha y su fuente. Si falta algo, se dice.
 
-La idea visual son las **señales de carretera**: amarillo con negro para pedir ayuda, azul para donar, blanco para reportar. Van planos, sin borde interior ni flecha.
+La idea visual son las **señales de carretera**: amarillo con negro para pedir ayuda, que es la única señal grande de la portada. Van planos, sin borde interior ni flecha.
 
 ## Pantallas
 
@@ -20,13 +20,13 @@ La idea visual son las **señales de carretera**: amarillo con negro para pedir 
 |---|---|
 | `#` | Elegir: ayuda, donar o reportar. Después, la situación y tres textos cortos: peligro, pedir y donar |
 | `#ayuda`, `#reportar` | Formularios privados con fotos (van a `/api/v1/quick-reports`) |
-| `#donde-hay-ayuda` | A dónde ir a recibir agua, comida, salud o techo. Solo lo confirmado y vigente. Al final explica cómo funciona la lista y cómo agregar un centro. Lo que se dona va en `#donar` |
+| `#donde-hay-ayuda` | A dónde ir a recibir agua, comida, salud o techo. Solo lo confirmado y vigente. Con más de 10 albergues en el país, primero una tabla por provincia. Al final explica cómo funciona la lista y cómo agregar un centro. Lo que se dona va en `#donar` |
 | `#donar` | Qué llevar y a dónde |
 | `#mapa` | Qué está pasando: vías, lluvia, alertas y albergues, un tema a la vez y con el mapa arriba |
 | `#datos` | Los mismos registros para medios e instituciones: resumen, descarga, cómo citar y API |
 | `#vias`, `#lluvia`, `#alertas`, `#albergues` | Abren `#mapa` con ese tema elegido |
 | `#necesidades` | El mismo mapa para quien quiere donar: lo que se necesita y los centros |
-| `#provincias` | Qué pasa en una provincia: alertas, vías y puntos de donación. En el teléfono, el mapa dibujado va después de las vías |
+| `#provincias` | Qué pasa en una provincia: alertas, vías y puntos de donación. Una tabla agrupa las alertas por tipo y las vías por estado (o por provincia, en todo el país); los registros se abren al tocar la fila. Una lista larga no se lee. En el teléfono, el mapa dibujado va después de las vías |
 | `#relevo` | Llevar pedidos de ayuda desde una zona sin señal. Los pasos de quien pide ayuda van plegados en `#ayuda`, no en la portada. `#relevo-…` es el código de un pedido |
 | `#quienes-somos` | Quiénes somos, de dónde salen los datos y contacto |
 
@@ -78,6 +78,7 @@ Compartidos por Donar y Mapa:
 - `ItemList`: nombre y dirección a la vista; horario, fecha, fuente y «Cómo llegar» al abrir.
 - `PlaceFilter`: «Cerca de mí» o provincia. La ubicación no sale del teléfono.
 - `MapPanel`: el mapa, con todos sus fallos contenidos.
+- `ShelterList`: los albergues. Primero los confirmados en 2 días («Seguía abierto el 25 de diciembre»); los demás, plegados al final con su porqué. Un aviso en cada fila hacía parecer vieja toda la lista.
 
 ## Portada, más abajo
 

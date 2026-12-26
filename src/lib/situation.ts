@@ -9,6 +9,8 @@ export interface SituationAlert {
   level: EmergencyAlertLevel | null;
   verified: boolean;
   provinces: string[];
+  /** Cantones o sectores que nombra el registro, separados por comas. */
+  city?: string;
   issuer: string;
   sourceLabel: string | null;
   sourceUrl: string | null;
@@ -28,6 +30,7 @@ export interface SituationRoad {
   stateLabel?: string;
   urgency: InfraUrgency;
   province: string;
+  city?: string;
   /** Sin punto si la fuente no da el lugar exacto. */
   latitude: number | null;
   longitude: number | null;

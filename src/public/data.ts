@@ -157,6 +157,10 @@ export function formatWhen(iso: string): string {
   return `${day === dayFmt.format(new Date()) ? 'Hoy' : day}, ${hourFmt.format(d)}`;
 }
 
+const shortDayFmt = new Intl.DateTimeFormat('es-EC', { timeZone: TZ, day: 'numeric', month: 'long' });
+/** «25 de diciembre». */
+export const formatDay = (iso: string) => shortDayFmt.format(new Date(iso));
+
 export function formatAge(iso: string): string {
   const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
   if (hours < 1) return 'hace menos de 1 hora';
@@ -477,6 +481,7 @@ export function readReviewed(body: any): ReviewedData {
       id: i.id,
       title: i.title,
       sub: where,
+      ...(city ? { city } : {}),
       provinces: i.province ? [i.province] : [],
       point: Number.isFinite(i.latitude) && Number.isFinite(i.longitude) && i.latitude !== null ? { lat: i.latitude, lng: i.longitude } : null,
       state: i.verification_tier === 'por_confirmar' ? UNCONFIRMED : undefined,
