@@ -104,6 +104,7 @@ Compartidos por Donar y Mapa:
 - **Albergues** (`sheltersByCanton`): los cantones se pintan en violeta según cuántos albergues conocemos: uno, dos o tres, cuatro o más. Violeta porque no es peligro y no se confunde con el agua ni con los parques. Así también se ven los que no tienen punto exacto. Los puntos azules salen con una provincia elegida o al acercar. Al tocar un cantón salen sus albergues.
 - **Zona de una alerta:** al elegirla, se pinta en ámbar el cantón o la parroquia que nombra la fuente. Si no nombra ninguno, va la provincia entera y se dice. Siempre se avisa que lo que queda sin color también puede tener riesgo.
 - **Nunca se inventa un punto.** Lo que no tiene lugar exacto queda en la lista, y se avisa encima del mapa: cuántos faltan y, en las vías, cuántas están cerradas.
+- **El mapa no frena la página.** En una pantalla táctil, un dedo baja la página aunque empiece sobre el mapa; con dos dedos se mueve y se acerca. En la computadora se arrastra como siempre.
 - **El mapa es de OpenStreetMap,** sin clave ni costo. Google Maps solo se usa en enlaces, como «Cómo llegar».
 - **Si el mapa falla,** queda la lista y desaparece el botón.
 
