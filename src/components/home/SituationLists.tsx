@@ -115,8 +115,9 @@ function GroupTable<T extends { id: string }>({ id, caption, first, groups, rend
             <Fragment key={group.key}>
               <tr className="pub-groups__row">
                 <th scope="row">
-                  <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : group.key)}>{group.label}</button>
-                  {group.note && <span className="pub-groups__note">{group.note}</span>}
+                  <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : group.key)}>
+                    {group.label} {group.note && <span className="pub-groups__note">{group.note}</span>}
+                  </button>
                 </th>
                 <td className="pub-groups__count">{group.items.length}</td>
                 <td className="pub-groups__when">
