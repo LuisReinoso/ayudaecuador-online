@@ -7,7 +7,7 @@ export default function MeasureAsk({ onAnswer }: { onAnswer: (value: 'si' | 'no'
       <div className="pub-wrap pub-ask__in">
         <div>
           <h2 className="pub-ask__title" id="medir-titulo">¿Podemos contar tu visita?</h2>
-          <p className="pub-ask__text">Con Google Analytics vemos qué cuesta usar. No enviamos lo que escribes ni tu teléfono. <a className="pub-link" href="#privacidad">Más detalles</a></p>
+          <p className="pub-ask__text">Con Google Analytics vemos qué cuesta usar. No enviamos lo que escribes ni tu teléfono. <a href="#privacidad">Más detalles</a></p>
         </div>
         <div className="pub-ask__actions">
           <Button variant="quiet" compact onClick={() => onAnswer('no')}>No, gracias</Button>
