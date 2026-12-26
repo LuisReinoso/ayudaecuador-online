@@ -681,6 +681,25 @@ test('PUB-17 · Saber cómo funciona «Dónde hay ayuda»', async ({ page, app, 
   await expect(page.getByLabel('Nombre del centro')).toBeVisible();
 });
 
+test('PUB-31 · Saber si un albergue sigue abierto', async ({ page, abrir }) => {
+  const hace = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+  const albergue = (id: string, title: string, h: number) => ({
+    id, title, category: 'albergue', operational_status: 'activo', curation_state: 'aprobado', province: 'Manabí', city: 'Manta', address_or_ref: `Calle de ${title}`,
+    summary: 'Texto inventado.', latitude: null, longitude: null, sources: [], created_at: hace(h), last_confirmed_at: hace(h), ttl_hours: 48, help_types: ['techo'], verification_tier: 'oficial',
+  });
+  await page.route('**/api/public/reviewed', (r) => r.fulfill({ json: { generated_at: hace(0), items: [albergue('p-nuevo', 'Refugio Reciente', 3), albergue('p-viejo', 'Refugio Antiguo', 100)] } }));
+  for (const ruta of ['donde-hay-ayuda', 'albergues']) {
+    await abrir(ruta);
+    await expect(page.getByText('Refugio Reciente').first(), ruta).toBeVisible();
+    await expect(page.getByText('Refugio Antiguo').first(), ruta).toBeHidden();
+    await page.getByText('1 albergue sin confirmar en los últimos 2 días').click();
+    await expect(page.getByText('Refugio Antiguo').first(), ruta).toBeVisible();
+    await expect(page.getByText('pueden seguir así, pero nadie lo ha vuelto a confirmar')).toBeVisible();
+  }
+  await abrir('donde-hay-ayuda');
+  await expect(page.getByText(/^Seguía abierto el \d+ de \w+$/)).toBeVisible();
+});
+
 test('PUB-20 · Consultar mi pedido en privado', async ({ page, abrir, context, vigilante }) => {
   await abrir('ayuda');
   await llenarPedido(page, PRIVADO.detalle);
