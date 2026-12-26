@@ -13,6 +13,7 @@ import {
 import LegalLine from '../public/LegalLine';
 
 const PointPickerMap = lazy(() => import('./PointPickerMap'));
+const BulletinReader = lazy(() => import('./BulletinReader'));
 
 export type IntakeTab = 'privados' | 'muro' | 'revisar' | 'publicados' | 'nuevo' | 'derechos';
 type IntakeFlow = 'centros' | 'necesidades' | 'vias_alertas';
@@ -1073,6 +1074,10 @@ export function QuickIntakeHub({
             </Fields>
           </form>
         </Section>
+      )}
+
+      {tab === 'nuevo' && sessionRole !== 'public' && isOnline && (
+        <Suspense fallback={<Skeleton rows={2} />}><BulletinReader onSent={() => void loadItems()} /></Suspense>
       )}
 
       {(onGoPhase2 || onOpenOntology) && (

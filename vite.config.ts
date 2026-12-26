@@ -59,7 +59,8 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           // El panel pesa más que toda la app pública: no se descarga por adelantado,
           // se guarda la primera vez que alguien lo abre. compartir.png solo la leen las redes sociales.
-          globIgnores: ['**/AdminApp-*', 'compartir.png'],
+          // El lector de boletines solo se baja al elegir un PDF.
+          globIgnores: ['**/AdminApp-*', '**/BulletinReader-*', '**/readPdf-*', 'compartir.png'],
           runtimeCaching: [
             {
               urlPattern: /\/assets\/AdminApp-[^/]+\.(?:js|css)$/,
