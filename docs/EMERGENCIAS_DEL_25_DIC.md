@@ -59,7 +59,7 @@ Los comprueba `tests/emergencias-del-25.test.ts`.
 | `v-74` | Portoviejo: el Municipio pide evacuar Miraflores Alto (calle Chimborazo) y La Libertad 2 | `escalada` |
 | `v-75` | E15 San Mateo – San Lorenzo, en Piedra Larga (Manta) | `cerrada_total` |
 
-- **`v-74`** sale de El Diario, a las 20:11. Expreso también publicó el llamado. La nota no dice a qué albergue ir.
+- **`v-74`** sale de El Diario, a las 20:11. Expreso también publicó el llamado. La nota manda al albergue municipal del complejo La California. `a-29` está en la Ciudad Deportiva California: parece el mismo lugar, pero falta confirmarlo.
 - **`v-75`** sale de El Telégrafo, con el reporte del Ministerio de Infraestructura. Las rutas alternas son las que publicó Panorama Ecuador.
 
 ## Atacames, madrugada del 26
@@ -70,3 +70,11 @@ Los comprueba `tests/emergencias-del-25.test.ts`.
 
 - **De quién es el dato.** ECU 911, publicado por Metro Ecuador el 26 a las 08:52. La nota no nombra las vías, y por eso no hay un registro de vía cerrada.
 - **`v-57` sigue aparte.** Nombra los barrios con agua del 25. Al bajar los ríos, hay que revisar los dos.
+
+## Muisne, mañana del 26
+
+| Registro | Qué dice | Estado |
+|---|---|---|
+| `v-43` | E15 «Y» del Salto – Chamanga – Pedernales, por deslizamientos. El paso parcial del 24 queda en `earlier` | `cerrada_total` |
+
+- **De quién es el dato.** Primicias, el 26 a las 09:17. Es más nuevo que el paso parcial que publicó Vistazo el 24.

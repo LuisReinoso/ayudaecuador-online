@@ -1243,16 +1243,16 @@ export const EL_NINO_2026_RECORDS: CuratedTimelineRecord[] = [
     published_at: '2026-12-24T10:41:00-05:00', is_public: true,
   },
   {
-    id: 'v-43', category: 'via', title: '«Y» del Salto – Chamanga (E15): paso parcial',
-    summary: 'Paso parcial por el colapso de una alcantarilla en el sector Salima, km 282.',
-    province: 'Esmeraldas', city: 'Muisne', address_or_ref: 'E15 «Y» del Salto – San José de Chamanga, sector Salima', route_ref: 'E15',
-    public_contact: null, operating_hours: null, items_or_capacity: 'Paso parcial',
+    id: 'v-43', category: 'via', title: 'Vía cerrada: E15 «Y» del Salto – Chamanga – Pedernales',
+    summary: 'Hay deslizamientos en la «Y» del Salto, entre Bolívar y Daule y entre Galera y Quingue. Reporte del 26 de diciembre, sin hora de reapertura.',
+    province: 'Esmeraldas', city: 'Muisne', address_or_ref: 'E15 «Y» del Salto – San José de Chamanga – Pedernales', route_ref: 'E15',
+    public_contact: null, operating_hours: null, items_or_capacity: 'Cerrada',
     confidence: 'alta', verification_status: 'reportado_medio', needs_verification: false,
-    verification_note: null, alternate_route: null, operational_status: 'paso_parcial',
+    verification_note: null, alternate_route: null, operational_status: 'cerrada_total',
     location_precision: 'ciudad', dpa_canton: '0803',
-    source_name: 'Vistazo', source_uri: 'https://www.vistazo.com/actualidad/2026-12-24-estado-vias-ecuador-rutas-feriado-navidad-habilitadas-ML11382358',
-    published_at: '2026-12-24T10:41:00-05:00', is_public: true,
-    earlier: [{ title: '«Y» del Salto – Chamanga (E15), km 282: un solo carril', source_name: 'El Universo', source_uri: 'https://www.eluniverso.com/comunidad/ecuador/feriado-de-navidad-estas-son-las-vias-cerradas-y-con-restricciones-en-la-costa-de-ecuador-nota/', published_at: '2026-12-23T11:50:38-05:00' }],
+    source_name: 'Primicias', source_uri: 'https://www.primicias.ec/sociedad/fenomeno-nino-desbordamiento-rios-inundacion-atacames-esmeraldas-140311/',
+    published_at: '2026-12-26T09:17:00-05:00', is_public: true,
+    earlier: [{ title: '«Y» del Salto – Chamanga (E15): paso parcial por el colapso de una alcantarilla en Salima, km 282', source_name: 'Vistazo', source_uri: 'https://www.vistazo.com/actualidad/2026-12-24-estado-vias-ecuador-rutas-feriado-navidad-habilitadas-ML11382358', published_at: '2026-12-24T10:41:00-05:00' }, { title: '«Y» del Salto – Chamanga (E15), km 282: un solo carril', source_name: 'El Universo', source_uri: 'https://www.eluniverso.com/comunidad/ecuador/feriado-de-navidad-estas-son-las-vias-cerradas-y-con-restricciones-en-la-costa-de-ecuador-nota/', published_at: '2026-12-23T11:50:38-05:00' }],
   },
   {
     id: 'v-44', category: 'via', title: 'Babahoyo – Montalvo y Montalvo – Balsapamba: paso parcial',
@@ -1420,7 +1420,7 @@ export const EL_NINO_2026_RECORDS: CuratedTimelineRecord[] = [
   // Manabí, noche del 25 de diciembre.
   {
     id: 'v-74', category: 'alerta', title: 'Portoviejo: piden evacuar Miraflores Alto y La Libertad 2',
-    summary: 'El Municipio pidió a las familias de la calle Chimborazo, en Miraflores Alto, y de La Libertad 2 salir de inmediato de sus casas por alto riesgo de deslizamiento. No esperes a que se mueva la tierra. En una emergencia, llama al 911.',
+    summary: 'El Municipio pidió a las familias de la calle Chimborazo, en Miraflores Alto, y de La Libertad 2 salir de inmediato de sus casas por alto riesgo de deslizamiento. Quien necesite un lugar seguro puede ir al albergue municipal del complejo La California. No esperes a que se mueva la tierra. En una emergencia, llama al 911.',
     province: 'Manabí', city: 'Portoviejo', address_or_ref: 'Miraflores Alto (calle Chimborazo) y La Libertad 2',
     public_contact: null, operating_hours: null, items_or_capacity: '2 sectores',
     confidence: 'alta', verification_status: 'reportado_medio', needs_verification: false,
