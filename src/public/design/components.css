@@ -274,6 +274,7 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
 .pub-brief > summary > svg { flex: none; color: var(--pub-control); }
 .pub-brief[open] > summary > svg { transform: rotate(180deg); }
 .pub-groups { width: 100%; border-collapse: collapse; text-align: left; }
+.pub-groups__caption { padding-block: var(--pub-s4) var(--pub-s1, 0.25rem); font-size: var(--pub-t-row); font-weight: 750; text-align: left; }
 .pub-groups thead th { padding-block: var(--pub-s2); color: var(--pub-ink-2); font-size: var(--pub-t-meta); font-weight: 500; vertical-align: bottom; }
 .pub-groups th + th, .pub-groups__count { width: 4.5rem; padding-inline: 0; text-align: right; }
 .pub-groups th + th + th, .pub-groups__when { width: 6.75rem; padding-inline: var(--pub-s3) 0; text-align: left; }
