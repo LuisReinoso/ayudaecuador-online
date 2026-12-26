@@ -104,3 +104,14 @@ Los comprueba `tests/emergencias-del-25.test.ts`.
 
 - **De quién es el dato.** Todo es del ECU 911. Lo de Santa Elena lo publicó Extra (13:57); lo de Esmeraldas, Teleamazonas (13:18). Metro Ecuador publicó lo mismo de Chanduy y Timbre.
 - **Sin punto.** Las notas nombran el tramo o el barrio, no un lugar exacto.
+
+## Noche del 26
+
+| Registro | Qué dice | Estado |
+|---|---|---|
+| `v-26` | Guayaquil: marea de 4,68 metros a las 21:21 y calles con agua por la mañana | `en_monitoreo` |
+| `v-38` | Mareas altas en la Costa: la mayor de Guayaquil es la del 26 a las 21:21 | `vigente` |
+| `v-77` | Vía Guayaquil – Santa Elena, km 31: son obras en una alcantarilla, no un socavón | `paso_parcial` |
+
+- **De quién es el dato.** La hora de la marea es del Inocar: la publicaron Extra (25 de diciembre) y El Universo (26, 09:54). Lo de Chanduy lo aclaró la concesionaria Cvialco y lo publicó El Universo (15:22).
+- **Otros puertos.** `v-38` ya no trae sus horas: las que tenía eran del 25.
