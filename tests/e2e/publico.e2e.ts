@@ -524,6 +524,15 @@ test('PUB-11 · Enlaces directos y botón Atrás', async ({ page, abrir }) => {
   const titulo = (name: string) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   const pie = page.getByRole('contentinfo');
   await abrir();
+  // El pie va por grupos, cada uno con su nombre
+  for (const [grupo, ...enlaces] of [
+    ['Personas y ayuda', 'Busco a una persona', 'Así estamos ayudando'],
+    ['Sobre la red', 'Quiénes somos', 'Datos para medios', 'Panel del equipo'],
+    ['Tus derechos', 'Tus datos y derechos', 'Privacidad', 'Términos de uso'],
+  ]) {
+    const lista = pie.getByRole('list', { name: grupo });
+    for (const enlace of enlaces) await expect(lista.getByText(enlace, { exact: true })).toBeVisible();
+  }
   await pie.getByRole('link', { name: 'Así estamos ayudando' }).click();
   await titulo('Así estamos ayudando');
   await page.getByRole('link', { name: 'Información', exact: true }).click();
@@ -539,7 +548,7 @@ test('PUB-11 · Enlaces directos y botón Atrás', async ({ page, abrir }) => {
 test('PUB-25 · Ver dónde va a llover', async ({ page, abrir }, info) => {
   const cantones = readCantonPoints('public/geo/cantones.geojson');
   const dia = (h: number) => new Date(Date.now() + (h - 5) * 3_600_000).toISOString().slice(0, 10);
-  const nivel = (nombre: string, fuerte: string) => (nombre === fuerte ? { mm: 60, level: 'muy_alto' } : { mm: 0, level: null });
+  const nivel = (nombre: string, fuerte: string) => (nombre === fuerte ? { mm: 60, level: 'muy_alto', parts: [0, 5, 45, 10] } : { mm: 0, level: null, parts: [0, 0, 0, 0] });
   const cuadro = (fuerte: string) => cantones.map((c) => ({ province: c.province, canton: c.name, ...nivel(c.name, fuerte) }));
   await page.route('**/api/public/rain-forecast', (r) => r.fulfill({ json: {
     fetched_at: new Date().toISOString(), valid_until: new Date(Date.now() + 3_600_000).toISOString(),
@@ -585,7 +594,11 @@ test('PUB-25 · Ver dónde va a llover', async ({ page, abrir }, info) => {
   expect(dentro).not.toBeNull();
   await page.mouse.click(dentro!.x, dentro!.y);
   await expect(page.getByRole('img', { name: /^Mapa de la lluvia prevista en Manabí, mañana/ })).toBeVisible();
-  await expect(page.getByText('Chone: lluvia muy alta.')).toBeVisible();
+  await expect(page.getByText('Chone: lluvia muy alta. Más fuerte en la tarde.')).toBeVisible();
+  // Y en qué parte del día se espera más
+  const cuando = page.getByRole('region', { name: 'Más fuerte en la tarde' });
+  await expect(cuando).toContainText('Chone. Hora aproximada.');
+  await expect(cuando.getByRole('listitem')).toHaveText([/^Madrugada/, /^Mañana/, /^Tarde12 a 18 h/, /^Noche/]);
   await page.getByRole('button', { name: 'Ver todo el país' }).click();
   await expect(page.getByRole('img', { name: /^Mapa de la lluvia prevista en Ecuador, mañana/ })).toBeVisible();
   await lista.getByText('Donde se espera menos lluvia').click();
@@ -598,6 +611,32 @@ test('PUB-25 · Ver dónde va a llover', async ({ page, abrir }, info) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Vías afectadas en Manabí' })).toBeVisible();
   await page.getByRole('link', { name: 'Ver y compartir todo lo de Manabí' }).click();
   await expect(page.getByRole('list', { name: 'Resumen de Manabí' })).toBeVisible();
+});
+
+test('PUB-27 · Saber qué vía ya se abrió', async ({ page, abrir }) => {
+  const via = (id: string, province: string, lugar: string, extra = {}) => ({
+    id, category: 'via', operational_status: 'habilitada', curation_state: 'aprobado', title: `Vía cerrada: ${lugar}`, summary: 'No hay paso.',
+    city: '', province, address_or_ref: lugar, latitude: null, longitude: null, verification_tier: 'medio',
+    last_confirmed_at: new Date(Date.now() - 3_600_000).toISOString(), ttl_hours: 6, sources: [], ...extra,
+  });
+  await page.route('**/api/public/reviewed', async (r) => {
+    const body = await (await r.fetch()).json();
+    body.items.push(via('in_a', 'Manabí', 'Canoa – Jama', { sources: [{ url: 'https://example.org/abierta' }] }), via('in_b', 'Guayas', 'Naranjal – Balao'));
+    await r.fulfill({ json: body });
+  });
+  await abrir('vias');
+  await expect(page.getByRole('table', { name: 'Puntos clave' }).getByRole('row', { name: /^Reabiertas 2 en los últimos dos días$/ })).toBeVisible();
+  const abiertas = page.getByRole('list', { name: 'Vías reabiertas' });
+  await expect(abiertas).toBeHidden();
+  await page.getByText('Ya se puede pasar').click();
+  await expect(abiertas.getByRole('listitem')).toHaveCount(2);
+  await expect(abiertas.getByRole('listitem').filter({ hasText: 'Naranjal' })).toContainText('Lo confirmó el equipo.');
+  await expect(abiertas).not.toContainText('Vía cerrada');
+  await expect(page.getByText('Puede volver a cerrarse si sigue lloviendo.')).toBeVisible();
+
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
+  await expect(abiertas.getByRole('listitem')).toHaveCount(1);
+  await expect(abiertas.getByRole('link', { name: /^Ver la fuente/ })).toHaveAttribute('href', 'https://example.org/abierta');
 });
 
 test('PUB-12 · Información para todos', async ({ page, abrir }) => {
