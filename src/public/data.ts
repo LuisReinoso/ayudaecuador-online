@@ -94,6 +94,8 @@ export interface Item {
   title: string;
   /** Segunda línea de la fila cerrada. */
   sub: string;
+  /** Cantón, sector o lista de cantones, tal como está en el registro. */
+  city?: string;
   provinces: string[];
   /** Solo existe si la fuente trae coordenadas. Nunca se adivina a partir de una dirección. */
   point: Point | null;
@@ -471,6 +473,7 @@ export function readReviewed(body: any): ReviewedData {
       id: i.id,
       title: i.title,
       sub: where,
+      ...(city ? { city } : {}),
       provinces: i.province ? [i.province] : [],
       point: Number.isFinite(i.latitude) && Number.isFinite(i.longitude) && i.latitude !== null ? { lat: i.latitude, lng: i.longitude } : null,
       state: i.verification_tier === 'por_confirmar' ? UNCONFIRMED : undefined,
