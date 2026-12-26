@@ -152,8 +152,8 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 
 - **Rol:** visitante
 - **Cubre:** `#donde-hay-ayuda`, `#albergues`
-- **Pasos:** abrir «Dónde hay ayuda» y elegir «Dónde dormir». Mirar la lista y abrir el grupo del final. Repetir en «Información», tema «Albergues».
-- **Resultado esperado:** los confirmados en los últimos 2 días van primero y dicen «Seguía abierto el…» con el día. Los demás van juntos al final, cerrados, con el número y la explicación de por qué están aparte. Ninguno desaparece.
+- **Pasos:** abrir «Dónde hay ayuda» y elegir «Dónde dormir». Mirar la lista y abrir el grupo del final. Repetir en «Información», tema «Albergues». Con más de 10 albergues en el país, tocar una provincia de la tabla.
+- **Resultado esperado:** los confirmados en los últimos 2 días van primero y dicen «Seguía abierto el…» con el día. Los demás van juntos al final, cerrados, con el número y la explicación de por qué están aparte. Ninguno desaparece. Con más de 10 en todo el país sale una tabla: provincia, cantones, cuántos hay y de qué día es lo último; al tocar una, quedan los suyos. Con la ubicación activada no hay tabla, porque la lista va por cercanía.
 
 ## PUB-20 · Consultar mi pedido en privado
 
