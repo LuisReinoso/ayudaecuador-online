@@ -269,7 +269,6 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
 .pub-older > summary svg { flex: none; }
 .pub-older[open] > summary svg { transform: rotate(180deg); }
 .pub-older > p { padding-bottom: var(--pub-s4); }
-.pub-news__last { display: block; margin-top: 0.15rem; color: var(--pub-ink-2); font-size: var(--pub-t-meta); font-weight: 400; line-height: 1.35; }
 .pub-brief > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--pub-s4); min-height: 4rem; padding-block: var(--pub-s3); cursor: pointer; list-style: none; }
 .pub-brief > summary::-webkit-details-marker { display: none; }
 .pub-brief > summary > div { display: grid; gap: 0.15rem; min-width: 0; }
