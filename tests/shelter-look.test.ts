@@ -12,7 +12,7 @@ it('un albergue se nombra por su edificio, sin repetir «Albergue en…»', () =
     ['Albergue en la UPC de Pimocha', 'UPC de Pimocha', 'Policía'],
     ['Albergue en la sede barrial Entre Ríos', 'Sede barrial Entre Ríos', 'Edificio'],
     ['Refugio en la Casa Comunal El Valle', 'Casa Comunal El Valle', 'Albergue'],
-    ['Refugio Las Palmas', 'Las Palmas', 'Albergue'],
+    ['Refugio Las Palmas', 'Refugio Las Palmas', 'Albergue'],
     ['Albergue en la iglesia San Juan Bautista', 'Iglesia San Juan Bautista', 'Iglesia'],
   ];
   for (const [title, name, kind] of cases) {

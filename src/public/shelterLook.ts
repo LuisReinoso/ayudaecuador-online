@@ -16,9 +16,9 @@ export function shelterKind(title: string): { icon: LucideIcon; label: string } 
   return { icon, label };
 }
 
-/** «Albergue en la Escuela La Inmaculada» → «Escuela La Inmaculada». Sin un lugar con nombre se deja el título. */
+/** «Albergue en la Escuela La Inmaculada» → «Escuela La Inmaculada». Sin un lugar con nombre se deja el título; «Refugio San José» ya es un nombre. */
 export function shelterName(title: string): string {
-  const name = title.replace(/^(?:albergue|refugio|alojamiento temporal)(?: municipal| temporal)?\s+(?:en\s+(?:(?:el|la|los|las)\s+)?)?/i, '');
+  const name = title.replace(/^(?:(?:albergue|alojamiento temporal)(?: municipal| temporal)?\s+(?:en\s+(?:(?:el|la|los|las)\s+)?)?|refugio\s+en\s+(?:(?:el|la|los|las)\s+)?)/i, '');
   const enough = /^(?:de|del)\s/i.test(name) || name.length < 4 ? title : name;
   return enough.charAt(0).toUpperCase() + enough.slice(1);
 }
