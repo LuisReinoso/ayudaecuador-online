@@ -24,6 +24,12 @@ No hay teléfonos, correos, cuentas, nombres de personas ni datos de salud de al
 
 Los datos son un corte. La app muestra cada registro con su antigüedad y, pasado su plazo, con «Puede haber cambiado». El equipo lo actualiza o lo cierra desde la curación.
 
+## Loja y la refinería, 26 de diciembre
+
+- **`v-82`:** la E25 está cerrada entre Puente Puyango y la Y de Balsones, en el sector Chirimoyo. La nota da la ruta alterna. Lo publicó El Universo (18:54).
+- **`v-83`:** derrame de crudo en la Refinería de Esmeraldas, confirmado por el Ministerio de Ambiente y Energía. Lo publicó Primicias (18:59). No se conoce el volumen ni el alcance, y el registro lo dice. El consejo de no usar agua con manchas es nuestro.
+- Ninguno lleva punto.
+
 ## Manabí, 23 de diciembre
 
 - **`n-06`:** decía «refugios de animales al límite» y faltaba confirmar cuál. Ahora nombra a la Fundación El Perro Feliz y lo que pide. La nota habla de «980 perros rescatados», pero la fundación ya cuidaba a unos 900 antes de la emergencia: por eso dice «cuida a más de 900». Falta un punto de entrega confirmado.
