@@ -27,7 +27,7 @@ Los datos son un corte. La app muestra cada registro con su antigüedad y, pasad
 ## Loja y la refinería, 26 de diciembre
 
 - **`v-82`:** la E25 está cerrada entre Puente Puyango y la Y de Balsones, en el sector Chirimoyo. La nota da la ruta alterna. Lo publicó El Universo (18:54).
-- **`v-83`:** derrame en la Refinería de Esmeraldas. Petroecuador informó que un deslizamiento hundió dos piscinas de residuos, que recuperó unos 36.000 galones y que vigila el río Teaone (Teleamazonas, 22:34). Lo primero que se supo, por el Ministerio de Ambiente y Energía, queda en `earlier` (Primicias, 18:59). Nadie ha confirmado si llegó al río, y el registro lo dice. El consejo de no usar agua con manchas es nuestro.
+- **`v-83`:** derrame en la Refinería de Esmeraldas. Petroecuador informó que un deslizamiento hundió dos piscinas de residuos, que recuperó unos 36.000 galones y que vigila el río Teaone (Teleamazonas, 22:34). Lo primero que se supo, por el Ministerio de Ambiente y Energía, queda en `earlier` (Primicias, 18:59). El mismo ministerio informó que contuvo el derrame en el río Teaone, tras más de 15 horas de trabajo ([Ecuavisa](https://www.facebook.com/205046278080/posts/1774377544052963), 17:10). El consejo de no usar agua con manchas es nuestro.
 - Ninguno lleva punto.
 
 ## Manabí, 23 de diciembre
