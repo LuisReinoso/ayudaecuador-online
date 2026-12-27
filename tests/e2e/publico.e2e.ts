@@ -170,6 +170,8 @@ test('PUB-08 · Mapa y sus capas', async ({ page, abrir }, info) => {
     await abrir(hash);
     await expect(page.getByRole('radio', { name: capa.split(' afectadas')[0] })).toBeChecked();
     await expect(page.getByRole('region', { name: capa }).getByRole('listitem').first()).toBeVisible();
+    // La lista sale antes que el mapa: sin esperar, a veces se cambia de página antes de que pida el dibujo
+    if (hash === 'alertas') await expect.poll(() => pedidas).toContain('cantones-dibujo.json');
   }
   await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
   await expect(page.getByRole('region', { name: 'Vías afectadas en Manabí' }).getByRole('listitem').first()).toBeVisible();
