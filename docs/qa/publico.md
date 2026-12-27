@@ -111,6 +111,13 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 - **Pasos:** abrir «Vías». Tocar «Ya se puede pasar». Elegir Manabí.
 - **Resultado esperado:** los puntos clave dicen cuántas vías se reabrieron en los últimos dos días. Al tocar, sale el lugar, la hora y la fuente de la reapertura, o que la confirmó el equipo. No repite el título ni el texto del cierre. Avisa que puede volver a cerrarse. Con una provincia elegida salen solo las suyas. Si no hay ninguna, no aparece nada.
 
+## PUB-28 · Saber qué ha pasado, día por día
+
+- **Rol:** visitante
+- **Cubre:** `#dia-por-dia`
+- **Pasos:** en «Vías», tocar «Qué ha pasado, día por día». Tocar «Ver el día anterior». Elegir una provincia.
+- **Resultado esperado:** los hechos de las vías y alertas salen por día en una línea de tiempo, con un punto rojo si la vía está cerrada, naranja si tiene problemas, amarillo si es una alerta y verde si ya se abrió o terminó; lo más nuevo primero, con su hora, su provincia y su fuente. Una vía reabierta dice «Ya hay paso» y una alerta levantada dice «Terminó la alerta». Al elegir una provincia salen solo sus hechos y los de todo el país. Si no hay nada, dice que eso no significa que no haya pasado nada.
+
 ## PUB-09 · Contar que ayudé
 
 - **Rol:** visitante
