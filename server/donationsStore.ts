@@ -358,8 +358,10 @@ export function createDonationLot(input: {
     `Entidad verificada en ${center.province}`;
 
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const code = crypto.randomBytes(2).toString('hex').toUpperCase();
-  const folio = `DON-EC-${datePart}-${code}`;
+  // El folio tiene 65.536 finales por día: sin esto, dos cajas podrían llevar el mismo QR.
+  let folio: string;
+  do folio = `DON-EC-${datePart}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+  while (lotsStore.some((l) => l.folio === folio));
   const now = new Date().toISOString();
 
   const shortLink = getOrCreateShortLink({
@@ -390,7 +392,7 @@ export function createDonationLot(input: {
     short_url: `/r/${shortLink.code}`,
     created_at: now,
     updated_at: now,
-    private_contact_enc: encryptPrivateContact(input.donor_contact),
+    private_contact_enc: input.donor_contact ? encryptPrivateContact(input.donor_contact) : '',
     consent: input.consent,
     history: [
       {

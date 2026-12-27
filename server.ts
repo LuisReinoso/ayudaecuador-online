@@ -2594,7 +2594,8 @@ app.post('/api/v1/donations', async (req, res) => {
     res.status(422).json({ error: 'Escribe el nombre que quieres mostrar (3 a 120 caracteres), o dona sin nombre.' });
     return;
   }
-  if (donorContact.length < 6 || donorContact.length > 140) {
+  // Quien dona sin nombre sigue su caja con el QR: no hace falta pedirle un contacto.
+  if (donorContact && (donorContact.length < 6 || donorContact.length > 140)) {
     res.status(422).json({ error: 'Ingresa un correo o teléfono de contacto (se almacena cifrado y no se publica).' });
     return;
   }
