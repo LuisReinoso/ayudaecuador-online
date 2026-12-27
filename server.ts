@@ -25,7 +25,7 @@ import { registerFederatedRoutes } from './server/routes/federated.ts';
 import { registerFeedRoutes } from './server/routes/feeds.ts';
 import { registerGovernanceRoutes } from './server/routes/governance.ts';
 import { registerInfrastructureRoutes } from './server/routes/infrastructure.ts';
-import { registerIntakeRoutes } from './server/routes/intake.ts';
+import { registerHistoryRoute, registerIntakeRoutes } from './server/routes/intake.ts';
 import { registerIntegrationTools } from './server/routes/integrations.ts';
 import { registerIntelligenceRoutes, registerRssSources } from './server/routes/intelligence.ts';
 import { registerMessageRoutes } from './server/routes/messages.ts';
@@ -46,6 +46,7 @@ import { registerVolunteerRoutes } from './server/routes/volunteers.ts';
 import { registerWeatherRoutes } from './server/routes/weather.ts';
 import { robotsTxt, sitemapXml } from './server/seo.ts';
 import { createWallRouter } from './server/wall.ts';
+import { analyticsCsp } from './src/lib/analyticsId.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,22 +58,28 @@ app.disable('x-powered-by');
 // no puede inventar X-Forwarded-For para saltarse los límites. TRUST_PROXY permite sumar otros rangos.
 app.set('trust proxy', process.env.TRUST_PROXY?.trim() || 'loopback, linklocal, uniquelocal');
 
+// El lector de fotos ejecuta WebAssembly. El permiso va solo en su archivo: la página y el resto siguen sin él.
+const PHOTO_READER = /^\/assets\/worker\.min-[\w-]+\.js$/;
+
 // Defensive HTTP security headers
 app.use((req: Request, res: Response, next: NextFunction) => {
   const isProd = process.env.NODE_ENV === 'production';
-  const scriptSrc = isProd ? "'self' 'unsafe-inline'" : "'self' 'unsafe-inline' 'unsafe-eval'";
+  // Solo en desarrollo: Vite inserta scripts en la página para recargar los cambios.
+  const scriptSrc = isProd ? "'self'" : "'self' 'unsafe-inline' 'unsafe-eval'";
   const connectSrc = isProd ? "'self'" : "'self' ws: wss:";
+  const analytics = analyticsCsp();
+  const wasm = PHOTO_READER.test(req.path) ? " 'wasm-unsafe-eval'" : '';
 
   res.setHeader(
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      `script-src ${scriptSrc}`,
+      `script-src ${scriptSrc}${wasm}${analytics.script}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+      `img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org${analytics.img}`,
       "font-src 'self' data: https://fonts.gstatic.com",
       "worker-src 'self' blob:",
-      `connect-src ${connectSrc}`,
+      `connect-src ${connectSrc}${analytics.connect}`,
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -208,6 +215,7 @@ registerTimelineRoute(app);
 registerPaquidermusAppRoutes(app);
 registerA2ARoutes(app);
 registerSystemRoutes(app, __dirname);
+registerHistoryRoute(app);
 registerWeatherRoutes(app);
 registerIntakeRoutes(app);
 registerSessionRoutes(app);
@@ -313,7 +321,7 @@ async function startServer() {
   app.listen(port, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${port}`);
     if (!encryptionEnabled) {
-      console.warn('[cifrado] Falta LOPDP_HMAC_KEY: los pedidos de ayuda se guardan SIN cifrar. Genera una con: openssl rand -hex 32');
+      console.error('[cifrado] Falta LOPDP_HMAC_KEY: los pedidos de ayuda se guardan SIN cifrar. Genera una con: openssl rand -hex 32');
       return;
     }
     // Se espera a que la versión nueva quede en firme: la anterior no sabe leer lo cifrado.

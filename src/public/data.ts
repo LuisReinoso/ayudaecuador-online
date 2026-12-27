@@ -97,8 +97,12 @@ export interface Item {
   provinces: string[];
   /** Solo existe si la fuente trae coordenadas. Nunca se adivina a partir de una dirección. */
   point: Point | null;
+  /** Ciudad de un albergue: el mapa lo cuenta en su cantón. */
+  city?: string;
   /** Solo en alertas que nombran al menos una provincia. */
   zone?: Zone;
+  /** Alerta que el equipo marcó como crítica o urgente. */
+  severe?: boolean;
   /** Contornos que trae la propia alerta. Van de la menos a la más grave. */
   area?: Area[];
   /** Folio de una vía con tramo dibujado (src/data/roadStretches.ts). */
@@ -115,6 +119,8 @@ export interface Item {
   action?: { label: string; href: string };
   /** Lo general que recibe un centro oficial, mientras el propio centro no diga otra cosa. */
   accepts?: string[];
+  /** Nadie lo ha confirmado todavía. */
+  unconfirmed?: boolean;
   /** El centro tiene pedidos abiertos: 0 es lo más urgente. */
   asks?: number;
   /** Un pedido de cosas que se pueden llevar a un centro. */
@@ -150,6 +156,10 @@ export function formatWhen(iso: string): string {
   const day = dayFmt.format(d);
   return `${day === dayFmt.format(new Date()) ? 'Hoy' : day}, ${hourFmt.format(d)}`;
 }
+
+const shortDayFmt = new Intl.DateTimeFormat('es-EC', { timeZone: TZ, day: 'numeric', month: 'long' });
+/** «25 de diciembre». */
+export const formatDay = (iso: string) => shortDayFmt.format(new Date(iso));
 
 export function formatAge(iso: string): string {
   const hours = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
@@ -371,8 +381,8 @@ const readInamhiCheck = (body: any) => ({ checkedAt: Date.parse(body.checked_at 
 /** Sin una lectura en este tiempo no se puede decir que no hay alertas. */
 const INAMHI_CHECK_MS = 60 * 60_000;
 
-export interface RainDay { date: string; cantons: { canton: string; mm: number; level: RainLevel | null }[] }
-interface Rain { fetchedAt: string; validUntil: number; days: { date: string; cantons: (RainDay['cantons'][number] & { province: string })[] }[] }
+export interface RainDay { date: string; cantons: { province: string; canton: string; mm: number; level: RainLevel | null; parts?: number[] | null }[] }
+interface Rain { fetchedAt: string; validUntil: number; days: RainDay[] }
 const readRain = (body: any): Rain => ({
   fetchedAt: body.fetched_at ?? '',
   validUntil: Date.parse(body.valid_until ?? ''),
@@ -380,11 +390,12 @@ const readRain = (body: any): Rain => ({
 });
 
 /**
- * Lluvia prevista de una provincia con las alertas vigentes del INAMHI que la alcanzan. `null` si no hay un pronóstico
- * vigente, o mientras no se sabe si hay alertas: el pronóstico nunca sale antes que ellas.
+ * Lluvia prevista de una provincia, o de todo el país con '', y las alertas vigentes del INAMHI que la alcanzan.
+ * `undefined` mientras carga, también las alertas: el pronóstico nunca sale antes que ellas. `null` si no hay uno vigente.
  */
 export function useRain(province: string) {
-  const rain = useApi('/api/public/rain-forecast', readRain, true).data;
+  const forecast = useApi('/api/public/rain-forecast', readRain, true);
+  const rain = forecast.data;
   const inamhi = useApi('/api/public/inamhi#lluvia', readInamhiCheck, true);
   const [, tick] = useState(0);
   const validUntil = rain?.validUntil ?? NaN;
@@ -395,13 +406,14 @@ export function useRain(province: string) {
     return () => window.clearTimeout(timer);
   }, [validUntil]);
 
-  if (!rain || !(validUntil > Date.now()) || (!inamhi.data && !inamhi.failed)) return null;
-  const days: RainDay[] = rain.days.map((d) => ({ date: d.date, cantons: d.cantons.filter((c) => c.province === province) }));
+  if ((!rain && !forecast.failed) || (!inamhi.data && !inamhi.failed)) return undefined;
+  if (!rain || !(validUntil > Date.now())) return null;
+  const days: RainDay[] = rain.days.map((d) => ({ date: d.date, cantons: d.cantons.filter((c) => !province || c.province === province) }));
   if (!days.length || days.some((d) => !d.cantons.length)) return null;
   return {
     days,
     fetchedAt: rain.fetchedAt,
-    alerts: (inamhi.data?.notices ?? []).filter((n) => n.provinces.includes(province)
+    alerts: (inamhi.data?.notices ?? []).filter((n) => (!province || n.provinces.includes(province))
       && Date.parse(n.at) + n.freshHours * 3_600_000 > Date.now()),
     alertsChecked: Date.now() - (inamhi.data?.checkedAt ?? NaN) < INAMHI_CHECK_MS,
   };
@@ -418,6 +430,7 @@ const readBulletins = (body: any): Item[] =>
       provinces: b.media_tier === 'nacional' ? [] : [b.scope_label.split(', ').at(-1)!],
       point: null,
       state: b.severity === 'urgente' ? { tone: 'danger' as const, label: 'Urgente' } : undefined,
+      ...(b.severity === 'urgente' ? { severe: true } : {}),
       text: b.body,
       facts: [],
       at: b.published_at,
@@ -447,6 +460,7 @@ function alreadyOfficial(text: string, province: string): boolean {
 export function readReviewed(body: any): ReviewedData {
   if (!body || !Array.isArray(body.items)) throw new Error('Respuesta de registros inválida');
   const out: ReturnType<typeof readReviewed> = { centros: [], albergues: [], vias: [], alertas: [], necesidades: [] };
+  const reopened: Item[] = [];
   let valid = 0;
   for (const raw of body.items as any[]) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.curation_state !== 'string' || typeof raw.id !== 'string' || !raw.id || typeof raw.title !== 'string'
@@ -467,11 +481,15 @@ export function readReviewed(body: any): ReviewedData {
       id: i.id,
       title: i.title,
       sub: where,
+      ...(city ? { city } : {}),
       provinces: i.province ? [i.province] : [],
       point: Number.isFinite(i.latitude) && Number.isFinite(i.longitude) && i.latitude !== null ? { lat: i.latitude, lng: i.longitude } : null,
       state: i.verification_tier === 'por_confirmar' ? UNCONFIRMED : undefined,
+      ...(i.verification_tier === 'por_confirmar' ? { unconfirmed: true } : {}),
       text: i.summary ?? '',
-      facts: [],
+      facts: typeof i.unreviewed_source === 'string' && i.unreviewed_source
+        ? [['Revisión', `lo publicó ${i.unreviewed_source}. El equipo todavía no lo revisa.`]]
+        : [],
       at,
       freshHours: Number.isFinite(i.ttl_hours) && i.ttl_hours > 0 ? i.ttl_hours : i.category === 'necesidad' ? FRESH.necesidad : FRESH.lugar,
       source: httpsOnly(i.sources?.[0]?.url),
@@ -483,6 +501,7 @@ export function readReviewed(body: any): ReviewedData {
         ...base,
         title: String(i.title).replace(/\s*\([^)]*\)$/, ''),
         ...(Array.isArray(i.help_types) ? { gives: i.help_types } : {}),
+        ...(i.city ? { city: i.city } : {}),
         action: { label: 'Buscar en Google Maps', href: searchUrl(`${where}, Ecuador`) },
       });
     } else if (i.category === 'acopio' && i.operational_status === 'activo') {
@@ -509,11 +528,15 @@ export function readReviewed(body: any): ReviewedData {
         sub: `${i.province}. ${formatWhen(at)}`,
         state: /cerrada/.test(i.operational_status) ? CLOSED : TROUBLE,
         facts: [
+          ...base.facts,
           ...(i.route_ref ? [['Carretera', i.route_ref] as [string, string]] : []),
           ...(i.alternate_route ? [['Ruta alterna', i.alternate_route] as [string, string]] : []),
         ],
         route: i.route_ref,
       });
+    } else if (i.category === 'via' && i.operational_status === 'habilitada') {
+      // El título y el resumen pueden venir de cuando estaba cerrada: aquí solo va el lugar.
+      reopened.push({ ...base, title: i.address_or_ref || i.title.replace(/^(vía cerrada|paso habilitado|paso parcial):\s*/i, ''), sub: `${i.province}. ${formatWhen(at)}`, state: undefined, text: '' });
     } else if (i.category === 'necesidad' && i.operational_status === 'abierta') {
       const request = /^se (?:necesitan?|solicitan?|requieren?)\s+(.+)/i.exec(i.title.trim())?.[1];
       const donatable = have.split(',').some((part) => GOODS.test(part.trim()));
@@ -524,11 +547,11 @@ export function readReviewed(body: any): ReviewedData {
       else out.alertas.push({ ...base, sub: `${where}. ${formatWhen(at)}`, zone: alertZone(i.province, city) });
     } else if (i.category === 'alerta') {
       const national = i.province === 'Nacional';
-      out.alertas.push({ ...base, sub: `${national ? city : where}. ${formatWhen(at)}`, provinces: national ? [] : base.provinces, zone: alertZone(i.province, city) });
+      out.alertas.push({ ...base, sub: `${national ? city : where}. ${formatWhen(at)}`, provinces: national ? [] : base.provinces, zone: alertZone(i.province, city), ...(i.operational_status === 'escalada' ? { severe: true } : {}) });
     }
   }
   if (body.items.length && !valid) throw new Error('Registro público inválido');
-  return out;
+  return reopened.length ? { ...out, reabiertas: reopened } : out;
 }
 
 /* ---------- Capas ---------- */
@@ -592,6 +615,13 @@ export function useSituation(): Record<Exclude<LayerId, 'centros'>, Layer> {
     // Cada carga cambia estos valores y solo estos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roads.data, roads.failed, alerts.data, alerts.failed, reviewed.data, reviewed.failed, reviewed.savedAt, reviewed.fromCache, reviewed.storageFailed, reviewed.refreshing, bulletins, inamhi]);
+}
+
+/** Vías que ya se pueden pasar, lo más nuevo primero. Si otra lista todavía la da por afectada, no sale aquí. */
+export function reopenedRoads(reopened: Item[] | undefined, affected: Item[] | null): Item[] {
+  if (!affected) return [];
+  const known = new Set(affected.map((i) => seed(i.id)).filter(Boolean));
+  return (reopened ?? []).filter((i) => !known.has(seed(i.id))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
 export function useLayers(): Record<LayerId, Layer> {

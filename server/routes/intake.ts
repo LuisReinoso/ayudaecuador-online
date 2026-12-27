@@ -2,16 +2,21 @@ import { type Express } from 'express';
 import { actorLabel, resolveActor } from '../auth/actor.ts';
 import { isTeam } from '../auth/routeGuards.ts';
 import { listEmergencies } from '../editorialStore.ts';
+import { PUBLIC_EL_NINO_RECORDS } from '../elNino2026Seed.ts';
 import { appendAuditLog } from '../governanceStore.ts';
 import {
   createIntakeReport,
+  importLiveReports,
   type IntakeCategory,
   type IntakeOperationalStatus,
   type IntakeVerificationTier,
   listIntakeItems,
   performIntakeAction,
+  unreviewedSource,
 } from '../intakeStore.ts';
+import { createLiveReports, LIVE_REPORTS_URL } from '../liveReports.ts';
 import { isKnownCategory, listEntityTypes } from '../ontologyRegistry.ts';
+import { buildHistory } from '../publicHistory.ts';
 import { validateSafePublicHttpsUrl } from '../safeUrls.ts';
 import { redactSensitiveData } from '../sourcesStore.ts';
 import { INTAKE_CURATOR_ROLES } from './common.ts';
@@ -88,9 +93,31 @@ function readIntakeCoordinates(rawLat: unknown, rawLng: unknown): IntakeCoordina
   return { provided: true, latitude, longitude };
 }
 
-export function registerIntakeRoutes(app: Express): void {
-  app.get('/api/public/reviewed', (_req, res) => {
+const REOPENED_ROAD_MS = 48 * 3_600_000;
+/** Vías y alertas urgentes sin esperar un despliegue. En pruebas y desarrollo no se lee nada, salvo que se indique la dirección. */
+const checkLiveReports = createLiveReports({
+  url: process.env.LIVE_REPORTS_URL ?? (process.env.NODE_ENV === 'production' ? LIVE_REPORTS_URL : ''),
+  save: importLiveReports,
+});
+
+export function registerHistoryRoute(app: Express): void {
+  /** Qué ha pasado con las vías y las alertas, con lo que ya terminó. */
+  app.get('/api/public/history', (_req, res) => {
     const { items } = listIntakeItems({ curation_state: 'aprobado', include_discarded: false });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ generated_at: new Date().toISOString(), events: buildHistory(items, PUBLIC_EL_NINO_RECORDS, redactPublicContacts) });
+  });
+}
+
+export function registerIntakeRoutes(app: Express): void {
+  app.get('/api/public/reviewed', async (_req, res) => {
+    // La primera visita tras 10 minutos espera la lectura, pero poco: la lista nunca depende de ella
+    await Promise.race([checkLiveReports(), new Promise((resolve) => setTimeout(resolve, 1_500))]);
+    const { items } = listIntakeItems({ curation_state: 'aprobado', include_discarded: false });
+    const now = Date.now();
+    // Una vía que se reabrió interesa unos días; después ya es la vía de siempre.
+    const reopened = (i: (typeof items)[number]) => i.category === 'via' && i.operational_status === 'habilitada'
+      && i.verification_tier !== 'por_confirmar' && now - Date.parse(i.last_confirmed_at) < REOPENED_ROAD_MS;
     // Una alerta que ya es emergencia sale en su propia lista. Si el equipo la cerró allí, no debe volver por aquí.
     const emergencies = new Set(listEmergencies({ includeUnvalidated: true }).map((e) => e.id));
     res.setHeader('Cache-Control', 'no-store');
@@ -101,10 +128,13 @@ export function registerIntakeRoutes(app: Express): void {
           (i.category === 'alerta' && ['vigente', 'en_monitoreo', 'escalada'].includes(i.operational_status) && !emergencies.has(i.id.replace(/^in_/, 'emg_'))) ||
           ((i.category === 'albergue' || i.category === 'acopio') && i.operational_status === 'activo') ||
           (i.category === 'necesidad' && i.operational_status === 'abierta') ||
-          (i.category === 'via' && ['cerrada', 'cerrada_total', 'paso_parcial'].includes(i.operational_status))
+          (i.category === 'via' && ['cerrada', 'cerrada_total', 'paso_parcial'].includes(i.operational_status)) ||
+          reopened(i)
         )
         .map((i) => {
-          const source = i.sources.find(({ url }) => {
+          // La nota que contó el cierre no prueba la reapertura: vale solo una fuente agregada al reabrirla.
+          const sources = reopened(i) ? i.sources.filter((s) => Date.parse(s.added_at) >= Date.parse(i.last_confirmed_at) - 600_000) : i.sources;
+          const source = sources.find(({ url }) => {
             try {
               const parsed = new URL(url);
               if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) return false;
@@ -138,12 +168,15 @@ export function registerIntakeRoutes(app: Express): void {
             help_types: i.help_types ?? null,
             // El número de la troncal, para dibujar la carretera de la vía en el mapa.
             route_ref: i.route_ref ?? null,
+            // Entró solo: la app dice quién lo publicó y que falta revisarlo.
+            unreviewed_source: publicListText(unreviewedSource(i)),
           };
         }),
     });
   });
 
   app.get('/api/v1/intake', (req, res) => {
+    void checkLiveReports();
     const flow = typeof req.query.flow === 'string' ? req.query.flow : undefined;
     // Lo que nadie ha revisado puede traer teléfonos y fotos: solo lo ve el equipo
     const team = isTeam(req);

@@ -1,6 +1,7 @@
 import { Button } from '../design/ui';
 import LegalPage, { Items, type LegalSection } from '../LegalPage';
 import { LEGAL } from '../legal';
+import { GA_ID } from '../../lib/analyticsId';
 
 const correo = <a href={`mailto:${LEGAL.correo}`}>{LEGAL.correo}</a>;
 const Sub = ({ children }: { children: string }) => <h3 className="pub-h3">{children}</h3>;
@@ -85,7 +86,7 @@ const sections = (onOpenRights: () => void): LegalSection[] => [
 
         <Sub>Donaciones de bienes</Sub>
         <Items>
-          <li><strong>Datos:</strong> contacto, qué donas, cantidad, provincia, centro y, si quieres, tu nombre. Al entregar: nombre de quien recibe, una nota, si hubo firma y la huella de una foto.</li>
+          <li><strong>Datos:</strong> qué donas, cantidad, provincia, centro y, si quieres, tu nombre. Si la registras en el panel, también un contacto. La lista de tus donaciones queda solo en tu teléfono. Al entregar: nombre de quien recibe, una nota, si hubo firma y la huella de una foto.</li>
           <li><strong>Para qué:</strong> coordinar y seguir la entrega.</li>
           <li><strong>Quién los ve:</strong> el equipo. Cuando el centro confirma que recibió, la donación sale en público. Tu nombre solo aparece si lo pediste; si no, dice «Anónimo».</li>
           <li><strong>Base legal:</strong> tu consentimiento y el interés legítimo de rendir cuentas.</li>
@@ -173,6 +174,7 @@ const sections = (onOpenRights: () => void): LegalSection[] => [
           <li><strong>El público,</strong> solo lo que decimos en la sección 2. También sale por nuestros enlaces de datos abiertos, así que otros sitios pueden copiarlo.</li>
           <li><strong>El proveedor del servidor:</strong> {LEGAL.servidorProveedor}. Guarda los datos por encargo nuestro.</li>
           <li><strong>Mapas:</strong> OpenStreetMap recibe tu IP y la zona que miras cuando abres un mapa.</li>
+          {GA_ID && <li><strong>Google Analytics:</strong> solo si aceptas que contemos tu visita. Recibe las páginas que abres, los pasos que tocas en un formulario, el sitio desde el que llegaste, tu tipo de teléfono y una ubicación aproximada que calcula con tu conexión. No recibe lo que escribes, qué ayuda pides, tus fotos, tu teléfono, tu ubicación exacta ni tus códigos. No se usa en la búsqueda de personas, en la consulta de un pedido ni en el panel.</li>}
           <li><strong>Autoridades o equipos de rescate,</strong> si la ley lo exige o hace falta para proteger una vida.</li>
         </Items>
         <p>La app también puede conectarse a estos servicios. Activos hoy: {LEGAL.serviciosActivos}.</p>
@@ -217,7 +219,9 @@ const sections = (onOpenRights: () => void): LegalSection[] => [
     title: 'Lo que queda en tu teléfono',
     body: (
       <>
-        <p>No usamos cookies de publicidad ni de estadística. Solo hay cookies de sesión para el equipo: duran hasta 12 horas. Cuando alguien del equipo entra con su cuenta, guardamos su nombre en la sesión y en el registro de los cambios que hace.</p>
+        <p>{GA_ID
+          ? 'No usamos cookies de publicidad. Si aceptas que contemos tu visita, Google Analytics guarda cookies de estadística hasta 90 días. Si dices que no, o no contestas, no se guardan. Puedes cambiar tu respuesta al final de cada página. También hay cookies de sesión para el equipo: duran hasta 12 horas.'
+          : 'No usamos cookies de publicidad ni de estadística. Solo hay cookies de sesión para el equipo: duran hasta 12 horas.'} Cuando alguien del equipo entra con su cuenta, guardamos su nombre en la sesión y en el registro de los cambios que hace.</p>
         <Items>
           <li>Si eliges guardar el estado de un pedido, se conserva una sola copia cifrada en este dispositivo. La hora de consulta se guarda sin cifrar para controlar el plazo de 24 horas. Al vencer, la app descarta la copia la próxima vez que la comprueba. Puedes borrarla antes en «Consultar mi pedido».</li>
           <li>Tu navegador guarda preferencias, como la pantalla oscura, y datos públicos para usar la app sin internet.</li>

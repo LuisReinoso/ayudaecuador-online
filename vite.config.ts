@@ -59,7 +59,8 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           // El panel pesa más que toda la app pública: no se descarga por adelantado,
           // se guarda la primera vez que alguien lo abre. compartir.png solo la leen las redes sociales.
-          globIgnores: ['**/AdminApp-*', 'compartir.png'],
+          // Los lectores de boletines y de fotos solo se bajan al usarlos.
+          globIgnores: ['**/AdminApp-*', '**/BulletinReader-*', '**/readPdf-*', '**/readPhoto-*', '**/worker.min-*', '**/tesseract-core-*', 'compartir.png'],
           runtimeCaching: [
             {
               urlPattern: /\/assets\/AdminApp-[^/]+\.(?:js|css)$/,
@@ -76,7 +77,17 @@ export default defineConfig(() => {
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'ayudaec-limites',
-                expiration: { maxEntries: 24 },
+                expiration: { maxEntries: 25 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+            {
+              // Dibujo de los cantones para el mapa de lluvia: sirve sin señal a quien ya lo abrió
+              urlPattern: /\/geo\/cantones-dibujo\.json$/,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'ayudaec-limites',
+                expiration: { maxEntries: 25 },
                 cacheableResponse: { statuses: [200] },
               },
             },

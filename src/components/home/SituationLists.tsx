@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { ChevronDown, ExternalLink, MapPin, Navigation, RefreshCw } from 'lucide-react';
 import { SkeletonLine } from '../shell/ListSkeleton';
 import type { FeedStatus } from '../../hooks/useSituation';
@@ -12,6 +12,7 @@ import {
   type SituationAlert,
   type SituationRoad,
 } from '../../lib/situation';
+import { groupAlerts, groupRoads, type SituationGroup } from '../../lib/situationGroups';
 import { Button, ButtonLink } from '../../public/design/ui';
 import type { EmergencyAlertLevel, PreviewCenter } from '../../types/sitedeck';
 
@@ -38,9 +39,6 @@ function levelTone(level: EmergencyAlertLevel): string {
 function Tag({ tone, children }: { tone: string; children: ReactNode }) {
   return <span className={`inline-flex rounded-md px-2 py-0.5 text-sm font-bold ${tone}`}>{children}</span>;
 }
-
-/** Cuántos registros se ven antes de «Mostrar todas» en la vista de todo el país. */
-const NATIONAL_PREVIEW = 3;
 
 function SourceLine({
   label,
@@ -77,6 +75,71 @@ function SourceLine({
   );
 }
 
+/** Una línea por registro: qué pasa, dónde y de cuándo es. El detalle sale al tocarla. */
+function BriefRow({ tag, title, meta, updatedAt, children }: { tag?: ReactNode; title: string; meta?: string; updatedAt: string; children: ReactNode }) {
+  return (
+    <details className="pub-brief">
+      <summary>
+        <div>
+          {tag}
+          <h3 className="pub-item__title">{title}</h3>
+          <span className="pub-item__meta">{[meta, formatUpdatedAt(updatedAt)].filter(Boolean).join(' · ')}</span>
+        </div>
+        <ChevronDown size={24} aria-hidden="true" />
+      </summary>
+      <div className="space-y-1.5 pb-4">{children}</div>
+    </details>
+  );
+}
+
+/** Diez alertas en lista no se leen. La tabla dice qué pasa, cuántas hay y de cuándo es lo último; al tocar una fila salen sus registros. */
+function GroupTable<T extends { id: string }>({ id, caption, first, groups, renderItem }: {
+  id: string;
+  caption: string;
+  /** Título de la primera columna. */
+  first: string;
+  groups: SituationGroup<T>[];
+  renderItem: (item: T) => ReactNode;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <table id={`${id}-lista`} className="pub-groups">
+      <caption className="pub-sr">{caption}</caption>
+      <thead>
+        <tr><th scope="col">{first}</th><th scope="col">Cuántas</th><th scope="col">Último</th></tr>
+      </thead>
+      <tbody>
+        {groups.map((group) => {
+          const on = group.key === open;
+          return (
+            <Fragment key={group.key}>
+              <tr className="pub-groups__row">
+                <th scope="row">
+                  <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : group.key)}>
+                    {group.label} {group.note && <span className="pub-groups__note">{group.note}</span>}
+                  </button>
+                </th>
+                <td className="pub-groups__count">{group.items.length}</td>
+                <td className="pub-groups__when">
+                  <time dateTime={group.latest}>{formatUpdatedAt(group.latest).split(',')[0]}</time>
+                  <ChevronDown size={24} aria-hidden="true" />
+                </td>
+              </tr>
+              {on && (
+                <tr>
+                  <td colSpan={3} className="pub-groups__open">
+                    <ul>{group.items.map((item) => <li key={item.id}>{renderItem(item)}</li>)}</ul>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 /** Fila en espera con el mismo orden y alto de línea que una fila real. */
 function RowSkeleton({ tag }: { tag: boolean }) {
   return (
@@ -106,11 +169,12 @@ function FeedSection<T extends { id: string; updatedAt: string }>({
   status,
   savedAt,
   items,
-  province,
   emptyText,
   staleAdvice,
   onRetry,
   action,
+  first,
+  groups,
   renderItem,
 }: {
   id: string;
@@ -122,17 +186,16 @@ function FeedSection<T extends { id: string; updatedAt: string }>({
   status: FeedStatus;
   savedAt: string | null;
   items: T[];
-  province: string;
   emptyText: string;
   /** Qué hacer cuando hay datos sin confirmar. */
   staleAdvice: string;
   onRetry: () => void;
   action?: ReactNode;
+  /** Título de la primera columna. */
+  first: string;
+  groups: SituationGroup<T>[];
   renderItem: (item: T) => ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const collapsible = !province && items.length > NATIONAL_PREVIEW;
-  const visible = collapsible && !expanded ? items.slice(0, NATIONAL_PREVIEW) : items;
   const latest = latestUpdate(items);
   const waiting = status === 'loading' && items.length === 0;
   return (
@@ -179,12 +242,6 @@ function FeedSection<T extends { id: string; updatedAt: string }>({
         </div>
       )}
 
-      {visible.some((item) => staleNotice(item.updatedAt)) && (
-        <p className="border-b border-[var(--border-hairline)] py-3 text-[var(--ink-primary)]">
-          Hay datos con más de {STALE_AFTER_HOURS} horas sin confirmar. {staleAdvice}
-        </p>
-      )}
-
       {waiting && (
         <>
           <p role="status" className="sr-only">Cargando {noun}</p>
@@ -201,28 +258,16 @@ function FeedSection<T extends { id: string; updatedAt: string }>({
       )}
 
       {items.length > 0 && (
-        <ul id={`${id}-lista`} className="divide-y divide-[var(--border-hairline)]">
-          {visible.map((item) => (
-            <li key={item.id} className="space-y-1.5 py-4">
-              {renderItem(item)}
-            </li>
-          ))}
-        </ul>
+        <GroupTable id={id} caption={title} first={first} groups={groups} renderItem={renderItem} />
+      )}
+      {items.some((item) => staleNotice(item.updatedAt)) && (
+        <p className="pt-3 text-[var(--ink-secondary)]">
+          Hay datos con más de {STALE_AFTER_HOURS} horas sin confirmar. {staleAdvice}
+        </p>
       )}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3">
-        {waiting && !province && (
+        {waiting && (
           <span aria-hidden="true" className="block h-11 w-44 animate-pulse rounded-lg bg-[var(--border-hairline)]" />
-        )}
-        {collapsible && (
-          <Button
-            variant="quiet"
-            aria-expanded={expanded}
-            aria-controls={`${id}-lista`}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? 'Mostrar menos' : `Mostrar todas (${items.length})`}
-            <ChevronDown size={22} className={expanded ? 'rotate-180' : ''} aria-hidden="true" />
-          </Button>
         )}
         {action}
       </div>
@@ -249,18 +294,25 @@ export function AlertList({ items, status, savedAt, province, onRetry, action }:
       savedAt={savedAt}
       status={status}
       items={items}
-      province={province}
       onRetry={onRetry}
       action={action}
       staleAdvice="Una alerta sin confirmar puede seguir vigente: sigue las indicaciones de las autoridades."
+      first="Qué pasa"
+      groups={groupAlerts(items)}
       emptyText={`No hay alertas registradas aquí para ${province || 'Ecuador'}. Eso no descarta un riesgo: sigue las indicaciones de las autoridades.`}
       renderItem={(alert) => (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Tag tone={levelTone(alert.level)}>{LEVEL_LABEL[alert.level]}</Tag>
-            {!alert.verified && <span className="text-sm text-[var(--ink-muted)]">En monitoreo</span>}
-          </div>
-          <h3 className="pub-item__title">{alert.title}</h3>
+        <BriefRow
+          title={alert.title}
+          updatedAt={alert.updatedAt}
+          tag={(alert.level || !alert.verified) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {alert.level && <Tag tone={levelTone(alert.level)}>{LEVEL_LABEL[alert.level]}</Tag>}
+              {!alert.verified && (
+                <span className="text-sm text-[var(--ink-muted)]">{alert.level ? 'En monitoreo' : 'Por confirmar'}</span>
+              )}
+            </div>
+          )}
+        >
           {alert.summary && (
             <p className="max-w-prose text-pretty text-[var(--ink-secondary)]">{alert.summary}</p>
           )}
@@ -270,7 +322,7 @@ export function AlertList({ items, status, savedAt, province, onRetry, action }:
             url={alert.sourceUrl}
             updatedAt={alert.updatedAt}
           />
-        </>
+        </BriefRow>
       )}
     />
   );
@@ -285,14 +337,20 @@ export function RoadList({ items, status, savedAt, province, onRetry, action }: 
       savedAt={savedAt}
       status={status}
       items={items}
-      province={province}
       onRetry={onRetry}
       action={action}
       staleAdvice="No significa que la vía esté abierta: confirma su estado antes de viajar."
+      first={province ? 'Estado' : 'Provincia'}
+      groups={groupRoads(items, province)}
       emptyText={`No hay cierres registrados aquí para ${province || 'Ecuador'}. Confirma el estado de la vía antes de viajar.`}
       renderItem={(road) => (
-        <>
-          <h3 className="pub-item__title">{road.title}</h3>
+        <BriefRow
+          title={road.title}
+          updatedAt={road.updatedAt}
+          tag={road.stateLabel && (
+            <div><Tag tone={road.stateLabel === 'Cerrada' ? TONE.red : TONE.orange}>{road.stateLabel}</Tag></div>
+          )}
+        >
           <p className="max-w-prose text-pretty text-[var(--ink-secondary)]">{road.detail}</p>
           {road.alternateRoute && (
             <p className="flex max-w-prose items-start gap-2 text-[var(--ink-primary)]">
@@ -303,11 +361,12 @@ export function RoadList({ items, status, savedAt, province, onRetry, action }: 
             </p>
           )}
           <p className="flex flex-wrap gap-x-3 text-sm text-[var(--ink-muted)]">
-            {!province && <span>{road.province}</span>}
-            <span>{road.status === 'en_evaluacion' ? 'En evaluación' : 'Reportado, por confirmar'}</span>
+            {road.status === 'reportado'
+              ? <span>Reportado, por confirmar</span>
+              : !road.stateLabel && <span>En evaluación</span>}
           </p>
           <SourceLine url={road.sourceUrl} updatedAt={road.updatedAt} />
-        </>
+        </BriefRow>
       )}
     />
   );

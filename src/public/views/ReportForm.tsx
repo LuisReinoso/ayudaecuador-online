@@ -19,6 +19,7 @@ import { newKey, SendError, sendReport, shrinkPhoto } from '../submit';
 import { createTracking } from '../tracking';
 import { TrackingKey } from '../TrackingKey';
 import LegalLine from '../LegalLine';
+import { useFlow, type Step } from '../measure';
 import PendingCopy, { forget } from '../PendingCopy';
 
 const COPY = {
@@ -79,6 +80,11 @@ export function saveDraft(kind: QuickReportKind, draft: Draft | null) {
     return false;
   }
 }
+
+/** Paso del formulario al que pertenece cada dato. Se mide el paso, nunca el dato. */
+const STEP: Partial<Record<keyof Draft, Step>> = {
+  topic: 'opcion', province: 'lugar', place: 'lugar', at: 'lugar', details: 'detalles', phone: 'telefono', consent: 'permiso',
+};
 
 function hasContent(draft: Draft, photos: string[]) {
   return Boolean(draft.at || photos.length || [draft.topic, draft.province, draft.place, draft.details, draft.phone].some((s) => s.trim()));
@@ -164,9 +170,11 @@ function NoSignal() {
         <ol className="pub-notes">
           <li><strong>Llena este formulario y pulsa «Pedir ayuda».</strong> Tu pedido queda guardado en tu teléfono.</li>
           <li><strong>Pulsa «Que otra persona lo lleve».</strong> El botón aparece cuando el pedido no se pudo enviar. Verás un código.</li>
-          <li><strong>Muestra el código a alguien que vaya a salir.</strong> Lo escanea con la cámara de su teléfono. Tu pedido llega al equipo cuando esa persona abre la página en un lugar con señal.</li>
+          <li><strong>Muestra el código a alguien que vaya a salir.</strong> Lo escanea con la cámara de su teléfono o le toma una foto. Tu pedido va dentro del código, aunque nadie tenga internet.</li>
+          <li><strong>Esa persona entra a la página cuando tenga internet.</strong> Si ya pulsó «Llevar el pedido», se envía solo. Si tiene una foto, abre el enlace desde la foto y lo pulsa. Si no entra, no se envía.</li>
         </ol>
         <p>Esa persona no puede leer tu pedido: va cifrado.</p>
+        <p>Esto no crea señal: alguien tiene que salir a un lugar con internet.</p>
         <p>No hay que instalar nada. Si abres esta página una vez con internet, después abrirá sin señal.</p>
       </div>
     </details>
@@ -256,6 +264,7 @@ function Waiting({ id, secret }: { id: string; secret?: string }) {
 
 export default function ReportForm({ kind }: { kind: QuickReportKind }) {
   const copy = COPY[kind];
+  const flow = useFlow(kind === 'ayuda' ? 'pedir_ayuda' : 'reportar');
   const [draft, setDraft] = useState(() => loadDraft(kind));
   const [photos, setPhotos] = useState<string[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -348,6 +357,7 @@ export default function ReportForm({ kind }: { kind: QuickReportKind }) {
         const info = await writeDraft(kind, content, saved?.token ?? null);
         clearSessionCopy(kind, previousSession);
         if (!alive.current) return;
+        flow.finish('borrador');
         setSaved(info);
         restored.current = null;
         clearForm();
@@ -393,6 +403,7 @@ export default function ReportForm({ kind }: { kind: QuickReportKind }) {
 
   const set = (patch: Partial<Draft>) => {
     if (busy.current || completed.current) return;
+    for (const key of Object.keys(patch) as (keyof Draft)[]) if (STEP[key]) flow.step(STEP[key]);
     const next = { ...draft, ...patch };
     setDraft(next);
     if (!restored.current) saveDraft(kind, next);
@@ -441,7 +452,10 @@ export default function ReportForm({ kind }: { kind: QuickReportKind }) {
     photoBusyRef.current = false;
     if (!alive.current) return;
     setPhotos((old) => [...old, ...added]);
-    if (added.length) setErrors(({ details: _, ...rest }) => rest);
+    if (added.length) {
+      flow.step('fotos');
+      setErrors(({ details: _, ...rest }) => rest);
+    }
     if (failed.length) {
       const heic = failed.some((n) => /\.hei[cf]$/i.test(n));
       setPhotoError(
@@ -459,7 +473,9 @@ export default function ReportForm({ kind }: { kind: QuickReportKind }) {
     const found = check(kind, draft, photos.length);
     setErrors(found);
     setFailure(null);
+    flow.step('enviar');
     if (Object.keys(found).length) {
+      flow.invalid(Object.keys(found));
       requestAnimationFrame(() => {
         const bad = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
         bad?.focus({ preventScroll: true });
@@ -498,6 +514,7 @@ export default function ReportForm({ kind }: { kind: QuickReportKind }) {
           if (!queued) currentAttempt.tracking = null;
         });
         completed.current = true;
+        flow.finish(sent ? 'enviado' : 'en_espera');
         clearSessionCopy(kind, previousSession);
         if (fixes) forget(fixes);
         if (source) {
@@ -518,6 +535,7 @@ export default function ReportForm({ kind }: { kind: QuickReportKind }) {
         const result = await submitHelpDraft(source.token, key, payload, deliver);
         if (result === 'existing' && alive.current) {
           completed.current = true;
+          flow.finish('en_espera');
           currentAttempt.tracking = null;
           setWaiting(true);
         }
@@ -525,6 +543,7 @@ export default function ReportForm({ kind }: { kind: QuickReportKind }) {
         await deliver();
       }
     } catch (err) {
+      flow.failed(err instanceof SendError ? 'servidor' : 'telefono');
       if (alive.current) setFailure((err as Error).message);
     } finally {
       busy.current = false;

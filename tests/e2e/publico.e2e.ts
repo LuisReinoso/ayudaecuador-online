@@ -6,8 +6,8 @@ import { expect, test } from './soporte/base.ts';
 import { CENTRO, crearCentro, llenarPedido, NOMBRE_CENTRO, pedidos, PRIVADO, publicarAyuda, subirFoto } from './soporte/datos.ts';
 
 const PAGINAS = {
-  '': '¿Qué necesitas?', ayuda: 'Necesito ayuda', seguimiento: 'Consultar mi pedido', 'donde-hay-ayuda': 'Dónde hay ayuda', donar: 'Quiero donar', reportar: 'Reportar', mapa: 'Mapa de la emergencia', datos: 'Datos de la emergencia',
-  vias: 'Mapa de la emergencia', albergues: 'Mapa de la emergencia', alertas: 'Mapa de la emergencia', necesidades: 'Mapa de la emergencia',
+  '': '¿Qué necesitas?', ayuda: 'Necesito ayuda', seguimiento: 'Consultar mi pedido', 'donde-hay-ayuda': 'Dónde hay ayuda', donar: 'Quiero donar', 'mi-donacion': 'Un QR para tu donación', reportar: 'Reportar', mapa: 'Qué está pasando', datos: 'Datos de la emergencia',
+  vias: 'Qué está pasando', lluvia: 'Qué está pasando', albergues: 'Qué está pasando', alertas: 'Qué está pasando', necesidades: 'Dónde hace falta ayuda',
   provincias: 'Tu provincia', 'ya-ayude': 'Ya ayudé', muro: 'Así estamos ayudando', 'quienes-somos': /./, terminos: 'Términos de uso', privacidad: 'Política de privacidad',
 } as const;
 
@@ -20,9 +20,8 @@ test('PUB-01 · Portada', async ({ page, abrir }, info) => {
     [opciones.getByRole('link', { name: /^Reportar/ }), 'Reportar'],
     [page.getByRole('main').getByRole('link', { name: /^Consultar mi pedido/ }), 'Consultar mi pedido'],
     [page.getByRole('main').getByRole('link', { name: /^Dónde hay ayuda/ }), 'Dónde hay ayuda'],
-    // En el teléfono están en el menú de abajo; en pantalla grande, en el de arriba
-    [page.getByRole('link', { name: 'Mapa', exact: true }), 'Mapa de la emergencia'],
-    [page.getByRole('link', { name: 'Tu provincia', exact: true }), 'Tu provincia'],
+    // En el teléfono está en el menú de abajo; en pantalla grande, en el de arriba
+    [page.getByRole('link', { name: 'Información', exact: true }), 'Qué está pasando'],
   ] as const) {
     await enlace.click();
     await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
@@ -33,10 +32,12 @@ test('PUB-01 · Portada', async ({ page, abrir }, info) => {
   // El menú de abajo es solo del teléfono, y se quita al llenar un formulario
   const menu = page.getByRole('navigation', { name: 'Menú' });
   await expect(menu).toBeVisible({ visible: info.project.name === 'celular' });
-  if (info.project.name === 'celular') await expect(menu.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
-  const situacion = page.getByRole('region', { name: 'Cómo está la situación' });
+  if (info.project.name === 'celular') await expect(menu.getByRole('link', { name: 'Ayuda' })).toHaveAttribute('aria-current', 'page');
+  // La portada tiene las dos partes del menú, con los mismos nombres
+  await expect(page.getByRole('region', { name: 'Ayuda', exact: true })).toBeVisible();
+  const situacion = page.getByRole('region', { name: 'Información' });
   await situacion.scrollIntoViewIfNeeded();
-  await expect(situacion.getByText('Cargando…')).toBeHidden();
+  await expect(situacion.getByText('Cargando…')).toHaveCount(0);
   await expect(situacion.getByRole('link').first()).toBeVisible();
   await opciones.getByRole('link', { name: /^Necesito ayuda/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Necesito ayuda' })).toBeVisible();
@@ -164,18 +165,20 @@ test('PUB-08 · Mapa y sus capas', async ({ page, abrir }, info) => {
   const pedidas: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/geo/')) pedidas.push(r.url().split('/').at(-1)!); });
   for (const [hash, capa] of [
-    ['mapa', 'Vías afectadas'], ['albergues', 'Albergues'], ['vias', 'Vías afectadas'], ['alertas', 'Alertas'], ['necesidades', 'Lo que se necesita'],
+    ['mapa', 'Vías afectadas'], ['albergues', 'Albergues'], ['alertas', 'Alertas'], ['necesidades', 'Lo que se necesita'], ['vias', 'Vías afectadas'],
   ] as const) {
     await abrir(hash);
-    await expect(page.getByRole('radio', { name: capa })).toBeChecked();
+    await expect(page.getByRole('radio', { name: capa.split(' afectadas')[0] })).toBeChecked();
     await expect(page.getByRole('region', { name: capa }).getByRole('listitem').first()).toBeVisible();
+    // La lista sale antes que el mapa: sin esperar, a veces se cambia de página antes de que pida el dibujo
+    if (hash === 'alertas') await expect.poll(() => pedidas).toContain('cantones-dibujo.json');
   }
-  await page.getByRole('radio', { name: 'Vías afectadas' }).check({ force: true });
   await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
   await expect(page.getByRole('region', { name: 'Vías afectadas en Manabí' }).getByRole('listitem').first()).toBeVisible();
 
   // En el teléfono el mapa ya está abierto y se ve sin bajar, con lo que significa cada punto
   await expect(page.locator('.leaflet-container')).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Puntos clave' }).getByRole('row', { name: /^Cerradas \d+$/ })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Qué significa cada punto' })).toHaveText(/Cerrada.*Con problemas/);
   if (info.project.name === 'celular') {
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -188,14 +191,15 @@ test('PUB-08 · Mapa y sus capas', async ({ page, abrir }, info) => {
   expect((await faltan.boundingBox())!.y).toBeLessThan((await page.locator('.leaflet-container').boundingBox())!.y);
   await page.getByRole('button', { name: 'Mira la lista' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Vías afectadas' })).toBeFocused();
-  await expect(page).toHaveURL(/#necesidades$/);
+  await expect(page).toHaveURL(/#vias$/);
   await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
   await expect(page.locator('.leaflet-tile-loaded').first()).toBeAttached();
 
   // Los límites: solo los de la provincia elegida
   const limites = page.locator('.leaflet-limites-pane path');
   await expect(limites.first()).toBeAttached();
-  expect(pedidas).toEqual(['13.geojson']);
+  // «Alertas» baja el dibujo de todo el país una sola vez
+  expect(pedidas).toEqual(['cantones-dibujo.json', '13.geojson']);
   const lienzo = (await page.locator('.leaflet-container').boundingBox())!;
   await page.locator('.leaflet-container').click({ position: { x: lienzo.width / 2, y: lienzo.height * 0.6 } });
   await expect(page.locator('.pub-map-place')).toHaveText(/^Cantón .+(Parroquia|cabecera)/);
@@ -205,11 +209,12 @@ test('PUB-08 · Mapa y sus capas', async ({ page, abrir }, info) => {
 
   // La zona de una alerta: el cantón que nombra la fuente, o la provincia entera si no nombra ninguno
   await page.getByRole('radio', { name: 'Alertas' }).check({ force: true });
-  await expect(page.getByText('Elige una alerta de la lista para ver su zona.')).toBeVisible();
+  await expect(page.locator('.leaflet-alertas-pane path').first()).toBeAttached();
   const zona = page.locator('.leaflet-zona-pane path');
   const alerta = async (titulo: RegExp) => {
     const fila = page.getByRole('button', { name: titulo });
-    if (!await fila.count()) await page.getByRole('button', { name: /^Ver más/ }).click();
+    // Las más viejas quedan más abajo: se toca «Ver más» hasta llegar
+    while (!await fila.count()) await page.getByRole('button', { name: /^Ver más/ }).click();
     await fila.click();
   };
   await alerta(/Desbordamiento del río Burro/);
@@ -229,6 +234,25 @@ test('PUB-08 · Mapa y sus capas', async ({ page, abrir }, info) => {
     await expect(page.getByRole('button', { name: 'Ver mapa' })).toBeVisible();
     await expect(page.locator('.leaflet-container')).toHaveCount(0);
   }
+});
+
+test('PUB-26 · El mapa se encuadra aunque tarde en tener tamaño', async ({ page, abrir }) => {
+  await abrir();
+  // Como en un teléfono lento: el mapa se crea antes de tener dónde dibujarse
+  const tapado = await page.addStyleTag({ content: '.pub-map__canvas { display: none !important; }' });
+  await page.evaluate(() => { window.location.hash = 'vias'; });
+  await expect(page.locator('.leaflet-container')).toBeAttached();
+  await expect(page.getByRole('region', { name: 'Vías afectadas' }).getByRole('listitem').first()).toBeVisible();
+  await tapado.evaluate((estilo) => (estilo as HTMLStyleElement).remove());
+
+  const dentro = () => page.evaluate(() => {
+    const mapa = document.querySelector('.leaflet-container')!.getBoundingClientRect();
+    return [...document.querySelectorAll('.leaflet-marker-icon')].filter((punto) => {
+      const p = punto.getBoundingClientRect();
+      return p.right > mapa.left && p.left < mapa.right && p.bottom > mapa.top && p.top < mapa.bottom;
+    }).length;
+  });
+  await expect.poll(dentro, { message: 'los puntos quedan dentro del mapa' }).toBeGreaterThan(2);
 });
 
 test('PUB-19 · Ver la zona de una alerta del registro', async ({ page, abrir }) => {
@@ -253,6 +277,79 @@ test('PUB-19 · Ver la zona de una alerta del registro', async ({ page, abrir })
   await alerta(/Evacuación y conectividad en Esmeraldas y Santo Domingo/);
   await expect(zona).toHaveCount(0);
   await expect(page.getByText('Lee en la lista a qué lugares se refiere esta alerta.')).toBeVisible();
+});
+
+test('PUB-29 · El mapa de alertas nunca queda vacío', async ({ page, abrir }, info) => {
+  await abrir('alertas');
+  const mapa = page.locator('.leaflet-container');
+  const pintados = page.locator('.leaflet-alertas-pane path');
+  await expect(pintados.first()).toBeAttached();
+  const enElPais = await pintados.count();
+  expect(enElPais).toBeGreaterThan(20);
+  await expect(page.getByRole('list', { name: 'Qué significa cada color' })).toBeVisible();
+  // Nada tapa los botones de acercar
+  await page.getByRole('button', { name: 'Zoom in' }).click({ trial: true });
+
+  // Una provincia: el mapa sigue, solo con sus cantones
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
+  await expect(mapa).toBeVisible();
+  await expect.poll(() => pintados.count()).toBeLessThan(enElPais);
+  await expect(pintados.first()).toBeAttached();
+
+  // Tocar un cantón dice sus alertas; al elegir una se ve su zona y se puede volver
+  await expect(page.locator('.leaflet-limites-pane path').first()).toBeAttached();
+  const caja = (await mapa.boundingBox())!;
+  await mapa.click({ position: { x: caja.width / 2, y: caja.height * 0.6 } });
+  const ficha = page.locator('.pub-map-alerts');
+  await expect(ficha).toContainText(/^Cantón /);
+  await ficha.getByRole('button').first().click();
+  await expect(page.locator('.leaflet-zona-pane path').first()).toBeAttached();
+  await expect(pintados).toHaveCount(0);
+  await expect(mapa).toBeVisible();
+  await page.getByRole('button', { name: 'Ver todas las alertas' }).click();
+  await expect(pintados.first()).toBeAttached();
+
+  // Una provincia sin alertas o sin puntos también conserva el mapa, en todos los temas
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Galápagos');
+  for (const tema of ['Alertas', 'Albergues', 'Vías']) {
+    // Arriba: con la página bajada, el encabezado fijo tapa los temas
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole('radio', { name: tema }).check({ force: true });
+    await expect(mapa, tema).toBeVisible();
+    if (info.project.name === 'celular') {
+      const lista = (await page.locator('#mapa-lista').boundingBox())!;
+      expect((await mapa.boundingBox())!.y, tema).toBeLessThan(lista.y);
+    }
+  }
+});
+
+test('PUB-30 · Los albergues se ven por cantón, con o sin punto exacto', async ({ page, abrir }, info) => {
+  await abrir('mapa');
+  await page.getByRole('radio', { name: 'Albergues' }).check({ force: true });
+  const mapa = page.locator('.leaflet-container');
+  const pintados = page.locator('.leaflet-alertas-pane path');
+  await expect(pintados.first()).toBeAttached();
+  const enElPais = await pintados.count();
+  expect(enElPais).toBeGreaterThan(20);
+  await expect(page.getByRole('list', { name: 'Qué significa cada color' })).toContainText('1 albergue');
+  await expect(page.locator('.pub-map .pub-pin')).toHaveCount(0);
+
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Los Ríos');
+  await expect.poll(() => pintados.count()).toBeLessThan(enElPais);
+  await expect(page.locator('.leaflet-limites-pane path').first()).toBeAttached();
+  await expect(page.locator('.pub-map .pub-pin--trouble')).toHaveCount(0);
+  await expect(page.locator('.pub-map .pub-pin--center').first()).toBeVisible();
+  const puntos = await page.locator('.pub-map .pub-pin').count();
+
+  // Un cantón pintado, cerca del centro de la provincia
+  const caja = (await mapa.boundingBox())!;
+  await mapa.click({ position: { x: caja.width / 2, y: caja.height * 0.6 } });
+  const ficha = page.locator('.pub-map-alerts');
+  await expect(ficha).toContainText(/^Cantón /);
+  await ficha.getByRole('button').first().click();
+  if (info.project.name === 'celular') await expect(page.locator('.pub-map__card')).toContainText('Los Ríos');
+  expect(await page.locator('.pub-map .pub-pin').count()).toBeLessThanOrEqual(puntos);
+  await expect(mapa).toBeVisible();
 });
 
 test('PUB-21 · Ver una alerta del INAMHI con su zona', async ({ page, abrir }) => {
@@ -431,10 +528,19 @@ test('PUB-11 · Enlaces directos y botón Atrás', async ({ page, abrir }) => {
   const titulo = (name: string) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   const pie = page.getByRole('contentinfo');
   await abrir();
+  // El pie va por grupos, cada uno con su nombre
+  for (const [grupo, ...enlaces] of [
+    ['Personas y ayuda', 'Busco a una persona', 'Así estamos ayudando'],
+    ['Sobre la red', 'Quiénes somos', 'Datos para medios', 'Panel del equipo'],
+    ['Tus derechos', 'Tus datos y derechos', 'Privacidad', 'Términos de uso'],
+  ]) {
+    const lista = pie.getByRole('list', { name: grupo });
+    for (const enlace of enlaces) await expect(lista.getByText(enlace, { exact: true })).toBeVisible();
+  }
   await pie.getByRole('link', { name: 'Así estamos ayudando' }).click();
   await titulo('Así estamos ayudando');
-  await page.getByRole('link', { name: 'Tu provincia', exact: true }).click();
-  await titulo('Tu provincia');
+  await page.getByRole('link', { name: 'Información', exact: true }).click();
+  await titulo('Qué está pasando');
   await page.goBack();
   await titulo('Así estamos ayudando');
   await page.goBack();
@@ -443,11 +549,150 @@ test('PUB-11 · Enlaces directos y botón Atrás', async ({ page, abrir }) => {
   await titulo('Así estamos ayudando');
 });
 
+test('PUB-25 · Ver dónde va a llover', async ({ page, abrir }, info) => {
+  const cantones = readCantonPoints('public/geo/cantones.geojson');
+  const dia = (h: number) => new Date(Date.now() + (h - 5) * 3_600_000).toISOString().slice(0, 10);
+  const nivel = (nombre: string, fuerte: string) => (nombre === fuerte ? { mm: 60, level: 'muy_alto', parts: [0, 5, 45, 10] } : { mm: 0, level: null, parts: [0, 0, 0, 0] });
+  const cuadro = (fuerte: string) => cantones.map((c) => ({ province: c.province, canton: c.name, ...nivel(c.name, fuerte) }));
+  await page.route('**/api/public/rain-forecast', (r) => r.fulfill({ json: {
+    fetched_at: new Date().toISOString(), valid_until: new Date(Date.now() + 3_600_000).toISOString(),
+    days: [{ date: dia(0), cantons: cuadro('Muisne') }, { date: dia(24), cantons: cuadro('Chone') }],
+  } }));
+  await page.route('**/api/public/inamhi', (r) => r.fulfill({ json: { source: 'INAMHI', checked_at: new Date().toISOString(), notices: [] } }));
+
+  // Desde la portada: la fila lo dice en una frase y lleva al mapa
+  await abrir();
+  const fila = page.getByRole('link', { name: /^Lluvia/ });
+  await fila.scrollIntoViewIfNeeded();
+  await expect(fila).toContainText('Hoy se espera lluvia muy alta en 1 cantón.');
+  await fila.click();
+  await expect(page.getByRole('radio', { name: 'Lluvia' })).toBeChecked();
+  const mapa = page.getByRole('img', { name: /^Mapa de la lluvia prevista en Ecuador, hoy/ });
+  await expect(mapa).toBeVisible();
+  if (info.project.name === 'celular') expect((await mapa.boundingBox())!.y).toBeLessThan(page.viewportSize()!.height / 2);
+  const lista = page.getByRole('region', { name: 'Lluvia prevista' });
+  // Debajo del mapa, lo que hay que saber
+  const claves = lista.getByRole('table', { name: 'Puntos clave' });
+  await expect(claves.getByRole('row', { name: /^Lluvia muy alta 1 cantón\. Más en Esmeraldas \(1\)/ })).toBeVisible();
+  await expect(claves.getByText(/^Es un pronóstico, no una alerta oficial/)).toBeVisible();
+  // El detalle va plegado
+  await lista.locator('summary', { hasText: 'Lluvia muy alta' }).click();
+  await expect(lista.getByRole('listitem').filter({ hasText: 'Muisne' })).toHaveText('Esmeraldas: Muisne');
+
+  await page.getByRole('radio', { name: 'Mañana' }).check({ force: true });
+  await expect(lista.getByRole('listitem').filter({ hasText: 'Chone' })).toHaveText('Manabí: Chone');
+  await expect(lista.getByText('Muisne')).toBeHidden();
+
+  // Tocar el mapa lo acerca a esa provincia y dice qué cantón es
+  const chone = page.locator('.pub-rainland path.pub-rain--muy_alto');
+  await chone.scrollIntoViewIfNeeded();
+  // El centro de su recuadro cae en el cantón vecino: se busca un punto dentro de Chone, lejos del borde
+  const dentro = await chone.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    const toca = (x: number, y: number) => document.elementFromPoint(left + x, top + y) === el;
+    for (let y = 4; y < height; y += 2) for (let x = 4; x < width; x += 2) {
+      if ([[0, 0], [-3, 0], [3, 0], [0, -3], [0, 3]].every(([dx, dy]) => toca(x + dx, y + dy))) return { x: left + x, y: top + y };
+    }
+    return null;
+  });
+  expect(dentro).not.toBeNull();
+  await page.mouse.click(dentro!.x, dentro!.y);
+  await expect(page.getByRole('img', { name: /^Mapa de la lluvia prevista en Manabí, mañana/ })).toBeVisible();
+  await expect(page.getByText('Chone: lluvia muy alta. Más fuerte en la tarde.')).toBeVisible();
+  // Y en qué parte del día se espera más
+  const cuando = page.getByRole('region', { name: 'Más fuerte en la tarde' });
+  await expect(cuando).toContainText('Chone. Hora aproximada.');
+  await expect(cuando.getByRole('listitem')).toHaveText([/^Madrugada/, /^Mañana/, /^Tarde12 a 18 h/, /^Noche/]);
+  await page.getByRole('button', { name: 'Ver todo el país' }).click();
+  await expect(page.getByRole('img', { name: /^Mapa de la lluvia prevista en Ecuador, mañana/ })).toBeVisible();
+  await lista.getByText('Donde se espera menos lluvia').click();
+  await expect(lista.getByRole('listitem').filter({ hasText: /^Esmeraldas:/ })).toContainText('Muisne');
+
+  // La provincia elegida se conserva al cambiar de tema
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
+  await expect(page.getByRole('img', { name: /^Mapa de la lluvia prevista en Manabí, mañana/ })).toBeVisible();
+  await page.getByRole('radio', { name: 'Vías' }).check({ force: true });
+  await expect(page.getByRole('heading', { level: 2, name: 'Vías afectadas en Manabí' })).toBeVisible();
+  await page.getByRole('link', { name: 'Ver y compartir todo lo de Manabí' }).click();
+  await expect(page.getByRole('list', { name: 'Resumen de Manabí' })).toBeVisible();
+});
+
+test('PUB-28 · Saber qué ha pasado, día por día', async ({ page, abrir }) => {
+  const hecho = (id: string, at: string, title: string, province: string, extra = {}) => ({ id, at, category: 'via', change: 'registro', title, province, source: { name: 'El Diario', url: 'https://example.org/nota' }, ...extra });
+  await page.route('**/api/public/history', (r) => r.fulfill({ json: { generated_at: new Date().toISOString(), events: [
+    hecho('c', '2026-12-25T16:00:00-05:00', 'Canoa – Jama', 'Manabí', { change: 'reabierta', source: null }),
+    hecho('b', '2026-12-25T10:00:00-05:00', 'Río desbordado en Cube', 'Esmeraldas', { category: 'alerta' }),
+    hecho('a', '2026-12-24T09:00:00-05:00', 'Vía cerrada: Canoa – Jama', 'Manabí'),
+  ] } }));
+  await abrir('vias');
+  await page.getByRole('link', { name: 'Qué ha pasado, día por día' }).click();
+  await expect.poll(() => new URL(page.url()).hash).toBe('#dia-por-dia');
+  await expect(page.getByRole('heading', { level: 1, name: 'Día por día' })).toBeVisible();
+  const viernes = page.getByRole('region', { name: 'Viernes, 25 de diciembre' });
+  await expect(viernes.getByRole('listitem')).toHaveCount(2);
+  await expect(viernes.getByRole('listitem').first()).toContainText('Ya hay paso: Canoa – Jama');
+  await expect(viernes.getByRole('listitem').first()).toContainText('Lo confirmó el equipo.');
+  const jueves = page.getByRole('region', { name: 'Jueves, 24 de diciembre' });
+  await expect(jueves).toBeHidden();
+  await page.getByRole('button', { name: 'Ver el día anterior' }).click();
+  await expect(jueves.getByRole('link', { name: /^El Diario/ })).toHaveAttribute('href', 'https://example.org/nota');
+
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
+  await expect(page.getByRole('heading', { level: 1, name: 'Día por día: Manabí' })).toBeVisible();
+  await expect(page.getByText('Río desbordado en Cube')).toBeHidden();
+  await expect(jueves).toBeVisible();
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Loja');
+  await expect(page.getByText('Eso no significa que no haya pasado nada.')).toBeVisible();
+});
+
+test('PUB-27 · Saber qué vía ya se abrió', async ({ page, abrir }) => {
+  const via = (id: string, province: string, lugar: string, extra = {}) => ({
+    id, category: 'via', operational_status: 'habilitada', curation_state: 'aprobado', title: `Vía cerrada: ${lugar}`, summary: 'No hay paso.',
+    city: '', province, address_or_ref: lugar, latitude: null, longitude: null, verification_tier: 'medio',
+    last_confirmed_at: new Date(Date.now() - 3_600_000).toISOString(), ttl_hours: 6, sources: [], ...extra,
+  });
+  await page.route('**/api/public/reviewed', async (r) => {
+    const body = await (await r.fetch()).json();
+    body.items.push(via('in_a', 'Manabí', 'Canoa – Jama', { sources: [{ url: 'https://example.org/abierta' }] }), via('in_b', 'Guayas', 'Naranjal – Balao'));
+    await r.fulfill({ json: body });
+  });
+  await abrir('vias');
+  await expect(page.getByRole('table', { name: 'Puntos clave' }).getByRole('row', { name: /^Reabiertas 2 en los últimos dos días$/ })).toBeVisible();
+  const abiertas = page.getByRole('list', { name: 'Vías reabiertas' });
+  await expect(abiertas).toBeHidden();
+  await page.getByText('Ya se puede pasar').click();
+  await expect(abiertas.getByRole('listitem')).toHaveCount(2);
+  await expect(abiertas.getByRole('listitem').filter({ hasText: 'Naranjal' })).toContainText('Lo confirmó el equipo.');
+  await expect(abiertas).not.toContainText('Vía cerrada');
+  await expect(page.getByText('Puede volver a cerrarse si sigue lloviendo.')).toBeVisible();
+
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
+  await expect(abiertas.getByRole('listitem')).toHaveCount(1);
+  await expect(abiertas.getByRole('link', { name: /^Ver la fuente/ })).toHaveAttribute('href', 'https://example.org/abierta');
+});
+
 test('PUB-12 · Información para todos', async ({ page, abrir }) => {
   await abrir('provincias');
   await expect(page.getByRole('list', { name: 'Resumen de Ecuador' })).toBeVisible();
   await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
   await expect(page.getByRole('list', { name: 'Resumen de Manabí' })).toBeVisible();
+  // Las vías y alertas que revisó el equipo también cuentan, aunque no tengan un punto en el mapa
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Esmeraldas');
+  // La tabla agrupa; al tocar una fila salen sus vías y, al tocar una vía, su detalle
+  const roads = page.getByRole('table', { name: 'Vías y puentes afectados' });
+  await expect(roads.getByRole('listitem')).toHaveCount(0);
+  await roads.getByRole('button', { name: 'Cerradas' }).click();
+  const camarones = roads.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /Camarones/ }) }).first();
+  await expect(camarones.getByRole('heading')).toBeVisible();
+  await expect(camarones.getByRole('link', { name: /otra pestaña/ })).toBeHidden();
+  await camarones.getByRole('heading').click();
+  await expect(camarones.getByRole('link', { name: /otra pestaña/ })).toBeVisible();
+  await roads.getByRole('button', { name: 'Cerradas' }).click();
+  await expect(roads.getByRole('listitem')).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'Alertas activas' }).getByRole('button', { name: 'Ríos desbordados' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Resumen de Esmeraldas' }).getByText(/^\d+ vías afectadas$/)).toBeVisible();
+  await expect(page.getByText(/no salen? en este mapa porque la fuente no da el lugar exacto/)).toBeVisible();
+  await page.getByLabel('Provincia', { exact: true }).selectOption('Manabí');
   // La lista oficial de zonas expuestas dice también a qué parroquias se refiere
   await expect(page.getByRole('heading', { name: 'Zonas expuestas a El Niño en Manabí' })).toBeVisible();
   await page.getByText('Ver los 22 cantones y sus parroquias').click();
@@ -593,6 +838,38 @@ test('PUB-17 · Saber cómo funciona «Dónde hay ayuda»', async ({ page, app, 
   await expect(page.getByLabel('Nombre del centro')).toBeVisible();
 });
 
+test('PUB-31 · Saber si un albergue sigue abierto', async ({ page, abrir }) => {
+  const hace = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+  const albergue = (id: string, title: string, h: number) => ({
+    id, title, category: 'albergue', operational_status: 'activo', curation_state: 'aprobado', province: 'Manabí', city: 'Manta', address_or_ref: `Calle de ${title}`,
+    summary: 'Texto inventado.', latitude: null, longitude: null, sources: [], created_at: hace(h), last_confirmed_at: hace(h), ttl_hours: 48, help_types: ['techo'], verification_tier: 'oficial',
+  });
+  await page.route('**/api/public/reviewed', (r) => r.fulfill({ json: { generated_at: hace(0), items: [albergue('p-nuevo', 'Refugio Reciente', 3), albergue('p-viejo', 'Refugio Antiguo', 100)] } }));
+  for (const ruta of ['donde-hay-ayuda', 'albergues']) {
+    await abrir(ruta);
+    await expect(page.getByText('Refugio Reciente').first(), ruta).toBeVisible();
+    await expect(page.getByText('Refugio Antiguo').first(), ruta).toBeHidden();
+    await page.getByText('1 albergue sin confirmar en los últimos 2 días').click();
+    await expect(page.getByText('Refugio Antiguo').first(), ruta).toBeVisible();
+    await expect(page.getByText('pueden seguir así, pero nadie lo ha vuelto a confirmar')).toBeVisible();
+  }
+  await abrir('donde-hay-ayuda');
+  await expect(page.getByText(/^Abierto al \d+ de \w+$/)).toBeVisible();
+
+  // Con muchos en el país, primero se elige la provincia
+  const muchos = Array.from({ length: 12 }, (_, n) => ({ ...albergue(`p-${n}`, `Refugio ${n}`, 3), ...(n < 4 ? { province: 'Guayas', city: 'Milagro' } : {}) }));
+  await page.route('**/api/public/reviewed', (r) => r.fulfill({ json: { generated_at: hace(0), items: muchos } }));
+  await page.reload();
+  const tabla = page.getByRole('table', { name: 'Albergues por provincia' });
+  await expect(tabla.getByRole('row').nth(1)).toContainText('Manabí');
+  await expect(page.getByText('Refugio 1', { exact: true })).toHaveCount(0);
+  await tabla.getByRole('button', { name: /^Guayas/ }).click();
+  await expect(page.getByRole('heading', { name: 'Lugares a donde puedes ir en Guayas' })).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Lugares a donde puedes ir en Guayas' }).getByRole('listitem')).toHaveCount(4);
+  await page.getByLabel('Provincia', { exact: true }).selectOption('');
+  await expect(tabla).toBeVisible();
+});
+
 test('PUB-20 · Consultar mi pedido en privado', async ({ page, abrir, context, vigilante }) => {
   await abrir('ayuda');
   await llenarPedido(page, PRIVADO.detalle);
@@ -650,7 +927,11 @@ test('PUB-18 · Ver la carretera de una vía', async ({ page, abrir }) => {
   const elegir = async () => {
     await page.getByLabel('Provincia', { exact: true }).selectOption('Esmeraldas');
     const lista = page.getByRole('region', { name: 'Vías afectadas en Esmeraldas' });
-    await lista.getByRole('button', { name: /Esmeraldas.+Quinindé \(E20\)/ }).click();
+    // Los cierres van primero: con muchos, esta vía queda más abajo
+    const fila = lista.getByRole('button', { name: /Esmeraldas.+Quinindé \(E20\)/ });
+    await expect(lista.getByRole('listitem').first()).toBeVisible();
+    while (!await fila.count()) await lista.getByRole('button', { name: /^Ver más/ }).click();
+    await fila.click();
     await expect(lista.locator('p', { hasText: 'Carretera:' })).toHaveText('Carretera: E20');
     await expect(page.locator('.leaflet-container')).toBeVisible();
   };
@@ -694,7 +975,7 @@ test('PUB-23 · Página no encontrada', async ({ page, app, vigilante }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'No encontramos esta página' })).toBeVisible();
   await page.getByRole('link', { name: 'Ver el mapa de la emergencia' }).click();
   await expect(page).toHaveURL(`${app.url}/#mapa`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Mapa de la emergencia' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Qué está pasando' })).toBeVisible();
 });
 
 test('PUB-24 · Archivos para Google', async ({ app }) => {
@@ -721,4 +1002,53 @@ test('PUB-24 · Archivos para Google', async ({ app }) => {
   expect(html).toContain(`<link rel="canonical" href="${PUBLIC_ORIGIN}/" />`);
   expect(html).toContain(`<meta property="og:url" content="${PUBLIC_ORIGIN}/" />`);
   expect(html).not.toContain('content="noindex');
+});
+
+test('PUB-32 · Poner un QR en mi donación', async ({ page, app, abrir, otraPersona }) => {
+  await abrir('donar');
+  await page.getByRole('link', { name: 'Crear mi QR' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Un QR para tu donación' })).toBeVisible();
+  await page.getByRole('button', { name: 'Crear mi QR' }).click();
+  await expect(page.getByText('Elige qué llevas.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /correo|teléfono|WhatsApp/i })).toHaveCount(0);
+
+  await page.getByRole('radio', { name: 'Agua segura' }).check();
+  await page.getByLabel('¿Qué va en la caja?').fill('Botellones inventados');
+  await page.getByLabel('¿Cuánto?').fill('3 cajas');
+  await page.getByLabel('¿De qué provincia sale?').selectOption('Pichincha');
+  await page.getByLabel('¿En qué provincia está el centro?').selectOption('Azuay');
+  await page.getByLabel('¿A qué centro la llevas?').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Crear mi QR' }).click();
+
+  const mia = page.getByRole('listitem', { name: /^Donación DON-EC-/ });
+  await expect(mia.getByText('Todavía no llega')).toBeVisible();
+  const folio = (await mia.getAttribute('aria-label'))!.replace('Donación ', '');
+  await expect(mia.getByRole('img', { name: `Código QR de ${folio}` })).toBeVisible();
+  await page.reload();
+  await expect(mia.getByRole('img', { name: `Código QR de ${folio}` })).toBeVisible();
+
+  // En el papel salen solo las etiquetas
+  await page.evaluate(() => { window.print = () => {}; });
+  await mia.getByRole('button', { name: 'Imprimir etiquetas' }).click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.pub-labels__one').filter({ visible: true })).toHaveCount(6);
+  await expect(page.locator('main')).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+
+  const escanea = await otraPersona();
+  await abrir(`lote-${folio}`, escanea);
+  await expect(escanea.getByText('Todavía no llega')).toBeVisible();
+  await expect(escanea.getByRole('main')).not.toContainText('Botellones inventados');
+
+  const recibido = await app.api('POST', `/api/v1/donations/${folio}/confirm-qr`, { rol: 'super_admin', body: { receiver_name: 'Bodega Inventada' } });
+  expect(recibido.status).toBe(200);
+  await page.reload();
+  await expect(mia.getByText('¡Llegó!')).toBeVisible();
+  await expect(mia).not.toContainText('Bodega Inventada');
+  await escanea.reload();
+  await expect(escanea.getByText('¡Llegó!')).toBeVisible();
+
+  await mia.getByRole('button', { name: /^Quitar de este teléfono/ }).click();
+  await page.reload();
+  await expect(mia).toHaveCount(0);
 });

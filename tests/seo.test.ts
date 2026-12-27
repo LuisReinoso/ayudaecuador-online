@@ -26,8 +26,11 @@ describe('SEO público', () => {
     assert.match(res.headers.get('content-type') ?? '', /^text\/plain/);
     const body = await res.text();
     assert.equal(body, robotsTxt());
-    assert.match(body, /^User-agent: \*\nAllow: \/\n\nSitemap: https:\/\/app\.ayudaecuador\.online\/sitemap\.xml\n$/);
+    assert.match(body, /\nDisallow: \/\n\nUser-agent: \*\nAllow: \/\n\nSitemap: https:\/\/app\.ayudaecuador\.online\/sitemap\.xml\n$/);
     assert.doesNotMatch(body, /\/(?:api|panel|auth|r\/)/i);
+    // Quien copia todo queda fuera; quien busca para una persona, no.
+    for (const bot of ['GPTBot', 'CCBot', 'Bytespider']) assert.match(body, new RegExp(`^User-agent: ${bot}$`, 'm'));
+    for (const bot of ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot']) assert.ok(!body.includes(bot), bot);
   });
 
   it('sitemap.xml solo lista la portada pública con la dirección completa', async () => {

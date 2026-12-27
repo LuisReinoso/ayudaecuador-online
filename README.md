@@ -8,6 +8,7 @@ Plataforma cívica abierta para pedir, dar y coordinar ayuda en emergencias en E
 
 - App: https://app.ayudaecuador.online
 - [Guía de uso](docs/GUIA_DE_USO.md): qué puede hacer cada persona y cada rol
+- [Datos que cambian en horas](docs/DATOS_QUE_CAMBIAN.md): qué no puede esperar y por dónde actualizarlo
 - Licencia: [MITNC-1.0](LICENSE) (MIT con exclusión de Anthropic y Claude)
 
 ## Qué se puede hacer
@@ -17,7 +18,7 @@ Plataforma cívica abierta para pedir, dar y coordinar ayuda en emergencias en E
 | Pedir ayuda o reportar un daño | Atender pedidos y revisar reportes |
 | Saber dónde hay agua, comida, salud o techo | Publicar qué entrega cada centro y confirmarlo cada día |
 | Ver centros, albergues, vías y alertas en el mapa | Registrar donaciones y confirmar su llegada con QR |
-| Saber qué piden los centros y dónde llevarlo | Verificar noticias y publicar alertas |
+| Saber qué piden los centros, dónde llevarlo y seguir la caja con un QR | Verificar noticias y publicar alertas |
 | Contar que ya ayudó, con una foto | Coordinar voluntarios y entidades |
 | Reportar a una persona o mascota perdida | Revisar esos reportes en privado |
 | Registrar un centro de acopio con su ciudad y el mapa | Aprobar centros y asignarles un gestor, que publica qué recibe y qué necesita |
@@ -143,7 +144,7 @@ portable/          Paquetes para llevar a otro servidor
 - Antes de enviar, la persona puede guardar un borrador de pedido y otro de reporte. Cada borrador queda cifrado con sus fotos en este navegador. Se abre por decisión de la persona y queda fuera de los reintentos automáticos. Quien use el mismo navegador también puede abrirlo.
 - Un pedido o reporte sin confirmar se guarda cifrado en el navegador, con sus fotos, y se envía al volver la señal, sin plazo. La persona debe tener la página abierta o volver a abrirla en el mismo navegador. La copia se pierde si se borran los datos del navegador. Para guardarla hace falta HTTPS o un servidor local, espacio disponible y un navegador compatible con IndexedDB y Web Crypto. [Qué ve la persona y cómo borrar la copia](docs/GUIA_DE_USO.md#cualquier-persona-sin-cuenta). Con el relevo activado, otra persona puede llevar un pedido de ayuda en su teléfono; en el QR no caben las fotos ni los textos muy largos.
 - Las solicitudes de derechos sobre datos personales aparecen en el panel de administración (Reportes, Datos personales) y se responden a mano.
-- En el servidor, los pedidos de ayuda se cifran solo si tiene `LOPDP_HMAC_KEY`. Sin ella se guardan en claro y el servidor lo avisa al arrancar.
+- En el servidor, los pedidos de ayuda se cifran solo si tiene `LOPDP_HMAC_KEY`. Sin ella se guardan en claro: el servidor lo avisa al arrancar y el panel, a administración y coordinación.
 - Las fichas de personas y mascotas se borran al vencer. Los pedidos de ayuda recibidos por el servidor y los demás datos no se borran solos.
 
 ## Contribuir

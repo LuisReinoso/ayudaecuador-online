@@ -82,10 +82,18 @@ export function registerOpenApiRoutes(app: Express): void {
             responses: { '200': { description: 'Lista de avisos vigentes. Puede venir vacía.' } },
           },
         },
+        '/api/public/history': {
+          get: {
+            summary: 'Qué ha pasado con las vías y las alertas, con lo que ya terminó',
+            description: 'Lo más nuevo primero. `change` es `registro`, `reabierta` (ya hay paso) o `terminada` (la alerta se levantó). `source` es `null` si el cambio lo confirmó el equipo sin una nota. Lo no confirmado no sale.',
+            security: [],
+            responses: { '200': { description: 'Lista de hechos con su hora, su provincia y su fuente' } },
+          },
+        },
         '/api/public/rain-forecast': {
           get: {
             summary: 'Lluvia prevista para hoy y mañana en cada cantón. Es un pronóstico, no una alerta oficial',
-            description: 'Datos de Open-Meteo (modelo ECMWF, CC BY 4.0), leídos como mucho cada 3 horas y clasificados con la tabla de lluvia diaria del INAMHI. `mm` son milímetros en el día. `level` es `medio`, `alto`, `muy_alto` o `null`; `null` es por debajo de medio y no significa que no haya peligro. `days` viene vacío si no hay un dato vigente y completo. No se debe mostrar después de `valid_until`.',
+            description: 'Datos de Open-Meteo (modelo ECMWF, CC BY 4.0), leídos como mucho cada 3 horas y clasificados con la tabla de lluvia diaria del INAMHI. `mm` son milímetros en el día. `parts` reparte el día en madrugada, mañana, tarde y noche, de 6 en 6 horas, o es `null` si no vino completo. `level` es `medio`, `alto`, `muy_alto` o `null`; `null` es por debajo de medio y no significa que no haya peligro. `days` viene vacío si no hay un dato vigente y completo. No se debe mostrar después de `valid_until`.',
             security: [],
             responses: { '200': { description: 'Hoy y mañana con sus cantones. Puede venir vacío.' } },
           },

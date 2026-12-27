@@ -1,4 +1,5 @@
 import { type Express } from 'express';
+import { encryptionEnabled } from '../atRest.ts';
 import { clearCuratorSessionCookie, issueCuratorSessionCookie, resolveActor, resolveRoleFromToken, ssoConfigured } from '../auth/actor.ts';
 import { ssoLogoutUrl } from '../auth/sso.ts';
 import { centersOf } from '../centersStore.ts';
@@ -25,6 +26,11 @@ export function registerSessionRoutes(app: Express): void {
 
   app.get('/api/v1/auth/me', (req, res) => {
     const actor = resolveActor(req);
-    res.json({ role: actor.role, authenticated: actor.authenticated, source: actor.source, name: actor.name ?? null, sso: ssoConfigured(), centers: centersOf(actor) });
+    // Solo lo sabe quien puede resolverlo o pedir que se resuelva
+    const unencrypted = !encryptionEnabled && process.env.NODE_ENV === 'production' && ['super_admin', 'coordinator'].includes(actor.role);
+    res.json({
+      role: actor.role, authenticated: actor.authenticated, source: actor.source, name: actor.name ?? null, sso: ssoConfigured(), centers: centersOf(actor),
+      ...(unencrypted && { unencrypted }),
+    });
   });
 }
