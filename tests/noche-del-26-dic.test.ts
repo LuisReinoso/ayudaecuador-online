@@ -27,6 +27,10 @@ describe('avisos de la noche del 26 de diciembre', { timeout: 60000 }, () => {
     const r = registro('v-84');
     assert.match(r.title, /evacuación obligatoria/);
     assert.match(r.summary, /911/);
+    // Los 15 sectores de la nota: si falta uno, alguien puede creer que no tiene que salir.
+    for (const sector of ['El Embudo', 'El Regocijo', 'San Jorge Alto', 'Las Orquídeas', 'Colinas del Sol', 'San Martín de Porres alto y bajo', 'Tercer Piso', 'San Pedro', 'Coquito Alto', 'Aire Libre', 'Lucha de los Pobres', 'Winchele', 'Achilube', 'Nuevo Tábule', 'Pines']) {
+      assert.ok(r.summary.includes(sector), sector);
+    }
     const { parishes } = readBoundaries(JSON.parse(fs.readFileSync(`public/geo/parroquias/${PROVINCES.Esmeraldas.code}.geojson`, 'utf8')).features);
     assert.equal(readZone({ provinces: [r.province], text: r.city }, [{ province: r.province, parishes }]).whole, true);
   });

@@ -1565,7 +1565,7 @@ export const EL_NINO_2026_RECORDS: CuratedTimelineRecord[] = [
   // Noche del 26 de diciembre: evacuación obligatoria en Esmeraldas, dos vías y las islas de Jambelí.
   {
     id: 'v-84', category: 'alerta', title: 'Esmeraldas: evacuación obligatoria en zonas de riesgo alto y muy alto',
-    summary: 'El COE provincial ordenó salir de las zonas de riesgo alto y muy alto. En la ciudad de Esmeraldas: San Jorge Alto, Las Orquídeas (Tripa de Pollo), Colinas del Sol, San Martín de Porres, Coquito Alto, Lucha de los Pobres, Nuevo Tábule, Pines y las demás laderas en riesgo. Puedes ir a la Escuela Margarita Cortés, la Unidad Educativa Tabiazo, el Colegio Luis Vargas Torres o la Escuela Consuelo Benavides. Si necesitas ayuda para salir, llama al 911.',
+    summary: 'El COE provincial ordenó salir de las zonas de riesgo alto y muy alto. En el cantón Esmeraldas: El Embudo, El Regocijo, San Jorge Alto, Las Orquídeas (Tripa de Pollo), Colinas del Sol, San Martín de Porres alto y bajo, Tercer Piso, San Pedro, Coquito Alto, Aire Libre, Lucha de los Pobres, Winchele, Achilube, Nuevo Tábule, Pines (vía E15) y las demás laderas en riesgo. Puedes ir a la Escuela Margarita Cortés, la Unidad Educativa Tabiazo, el Colegio Luis Vargas Torres o la Escuela Consuelo Benavides. Si necesitas ayuda para salir, llama al 911.',
     province: 'Esmeraldas', city: 'Toda la provincia', address_or_ref: null,
     public_contact: null, operating_hours: null, items_or_capacity: 'Evacuación obligatoria',
     confidence: 'alta', verification_status: 'reportado_medio', needs_verification: false,
