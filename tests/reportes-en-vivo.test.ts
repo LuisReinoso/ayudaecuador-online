@@ -132,4 +132,15 @@ describe('reportes en vivo', { timeout: 60000 }, () => {
     assert.equal(llega({ published_at: hace(1) }), 0);
     assert.equal(buscar(id)!.curation_state, 'descartado');
   });
+
+  it('no revive un aviso que un PR ya actualizó', async () => {
+    const { importLiveReports, findIntakeItemByIdOrCode: buscar } = await import('../server/intakeStore.ts');
+    const { EL_NINO_2026_RECORDS } = await import('../server/elNino2026Seed.ts');
+    const antes = EL_NINO_2026_RECORDS.find((r) => r.id === 'v-63')!.earlier![0];
+    const aviso = { category: 'alerta', operational_status: 'escalada', source_uri: antes.source_uri };
+    const llega = (id: string, title: string) => importLiveReports(parseLiveReports({ reportes: [via({ ...aviso, id, title })] }).reports);
+    assert.equal(llega('aviso-viejo', antes.title), 0);
+    assert.equal(buscar('in_live_aviso-viejo'), null);
+    assert.equal(llega('aviso-distinto', 'Otro aviso inventado de la misma nota'), 1);
+  });
 });

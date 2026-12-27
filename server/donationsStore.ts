@@ -359,9 +359,14 @@ export function createDonationLot(input: {
 
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   // El folio tiene 65.536 finales por día: sin esto, dos cajas podrían llevar el mismo QR.
-  let folio: string;
-  do folio = `DON-EC-${datePart}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-  while (lotsStore.some((l) => l.folio === folio));
+  const used = new Set(lotsStore.map((l) => l.folio));
+  let folio = '';
+  // Con tope: si alguien llenara el día de donaciones falsas, el servidor no se queda buscando.
+  for (let n = 0; n < 200 && !folio; n++) {
+    const next = `DON-EC-${datePart}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    if (!used.has(next)) folio = next;
+  }
+  if (!folio) return { error: 'Hoy ya no quedan códigos para donaciones. Inténtalo mañana.' };
   const now = new Date().toISOString();
 
   const shortLink = getOrCreateShortLink({

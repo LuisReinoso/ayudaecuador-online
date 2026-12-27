@@ -801,6 +801,10 @@ function liveItem(r: LiveReport, id: string, review: string | null): IntakeItem 
   };
 }
 
+const noteKey = (url: string, title: string) => `${url} ${normalizeTextForMatch(title)}`;
+/** Lo que los registros del código decían antes de actualizarse. */
+const SUPERSEDED = new Set(EL_NINO_2026_RECORDS.flatMap((r) => (r.earlier ?? []).map((e) => noteKey(e.source_uri, e.title))));
+
 /**
  * Guarda los reportes en vivo. Un peligro sale en público enseguida; una buena noticia (la vía se abrió, la alerta
  * bajó) espera a una persona en la cola del equipo. Lo que el equipo ya tocó o descartó no se cambia: si empeora,
@@ -826,6 +830,8 @@ export function importLiveReports(reports: LiveReport[], paused = false): number
     const n = intakeStore.findIndex((i) => i.id === id);
     const known = intakeStore[n];
     if (known && Date.parse(r.published_at) <= Date.parse(known.source_published_at)) continue;
+    // Un PR ya trajo algo más nuevo sobre esto: el aviso viejo no vuelve a salir junto al corregido
+    if (!known && SUPERSEDED.has(noteKey(r.source_uri, r.title))) continue;
     // Ya llegó por un PR con la misma nota
     if (!known && intakeStore.some((i) => i.category === r.category && normalizeTextForMatch(i.title) === normalizeTextForMatch(r.title)
       && i.sources.some((s) => s.url === r.source_uri))) continue;
