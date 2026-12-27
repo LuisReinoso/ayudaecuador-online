@@ -109,9 +109,11 @@ Los comprueba `tests/emergencias-del-25.test.ts`.
 
 | Registro | Qué dice | Estado |
 |---|---|---|
-| `v-26` | Guayaquil: marea de 4,68 metros a las 21:21 y calles con agua por la mañana | `en_monitoreo` |
-| `v-38` | Mareas altas en la Costa: la mayor de Guayaquil es la del 26 a las 21:21 | `vigente` |
+| `v-26` | Guayaquil y Samborondón: calles con agua el 26 por la mañana y las dos mareas altas del 27 | `en_monitoreo` |
+| `v-38` | Guayaquil: 4,72 metros el 27 a las 22:07, 4,74 el 28 a las 22:52 y 4,73 el 29 a las 23:39 | `vigente` |
 | `v-77` | Vía Guayaquil – Santa Elena, km 31: son obras en una alcantarilla, no un socavón | `paso_parcial` |
 
-- **De quién es el dato.** La hora de la marea es del Inocar: la publicaron Extra (25 de diciembre) y El Universo (26, 09:54). Lo de Chanduy lo aclaró la concesionaria Cvialco y lo publicó El Universo (15:22).
-- **Otros puertos.** `v-38` ya no trae sus horas: las que tenía eran del 25.
+- **De quién es el dato.** Las mareas son de la tabla del Inocar para Guayaquil (río Guayas), cuarto trimestre de 2026, consultada el 26 a las 22:41: esa es la fecha que lleva `v-38`. Las calles, de El Universo (26, 09:54). Lo de Chanduy lo aclaró la concesionaria Cvialco y lo publicó El Universo (15:22).
+- **La del 26 no era la mayor.** Varios medios la dieron como la más alta porque solo miraban hasta el 26. La tabla sigue subiendo hasta el 28.
+- **Solo Guayaquil.** `v-38` era para toda la Costa y ese aviso terminó el 26; queda en `earlier`.
+- **Cuándo se cierra.** `v-38`, después de la marea del 29 a las 23:39. Son predicciones: la lluvia y los ríos pueden subir más el agua.
