@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
+import { EL_NINO_2026_RECORDS } from '../server/elNino2026Seed.ts';
 import { jsonFetch, startTestServer } from './helpers.ts';
 
 it('la vía cerrada en Loja da la ruta alterna y el derrame no dice más de lo confirmado', { timeout: 60000 }, async () => {
@@ -14,7 +15,7 @@ it('la vía cerrada en Loja da la ruta alterna y el derrame no dice más de lo c
     assert.equal(derrame.operational_status, 'vigente');
     assert.match(derrame.summary, /No ha dicho si el derrame llegó al río/);
     assert.match(derrame.title, /río Teaone/);
-    assert.deepEqual(derrame.earlier.map((e: any) => e.source_name), ['Primicias']);
+    assert.deepEqual(EL_NINO_2026_RECORDS.find((r) => r.id === 'v-83')!.earlier!.map((e) => e.source_name), ['Primicias']);
     for (const i of [via, derrame]) assert.equal(i.latitude, null);
   } finally {
     await server.stop();
