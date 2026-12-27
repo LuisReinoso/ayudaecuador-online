@@ -1,3 +1,4 @@
+import { ACOPIOS_QUITO } from './acopiosQuito.ts';
 import { ALBERGUES_OFICIALES } from './alberguesOficiales.ts';
 import type { HelpType } from '../src/types/centerHelp.ts';
 
@@ -1920,6 +1921,7 @@ export const EL_NINO_2026_RECORDS: CuratedTimelineRecord[] = [
 
   // ── Albergues abiertos del informe oficial (Polimétrica, 26 dic) ───────
   ...ALBERGUES_OFICIALES,
+  ...ACOPIOS_QUITO,
 ];
 
 export const PUBLIC_EL_NINO_RECORDS = EL_NINO_2026_RECORDS.filter((r) => r.is_public);
