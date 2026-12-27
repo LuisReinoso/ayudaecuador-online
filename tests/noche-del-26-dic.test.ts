@@ -31,6 +31,23 @@ describe('avisos de la noche del 26 de diciembre', { timeout: 60000 }, () => {
     assert.equal(readZone({ provinces: [r.province], text: r.city }, [{ province: r.province, parishes }]).whole, true);
   });
 
+  it('la evacuación nombra a dónde ir, y cada lugar está abierto en la lista de albergues', async () => {
+    const server = await startTestServer();
+    try {
+      const { body } = await jsonFetch(`${server.baseUrl}/api/v1/intake?curation_state=aprobado`);
+      const publicos = new Map((body.items as any[]).map((i) => [i.id, i]));
+      for (const [id, lugar] of [['a-43', 'Margarita Cortés'], ['a-76', 'Tabiazo'], ['a-89', 'Luis Vargas Torres'], ['a-90', 'Consuelo Benavides']] as const) {
+        assert.ok(registro('v-84').summary.includes(lugar), lugar);
+        assert.ok(registro(id).title.includes(lugar), id);
+        assert.equal(publicos.get(`in_seed_${id}`)?.operational_status, 'activo', id);
+      }
+      assert.equal(publicos.get('in_seed_a-89').latitude, 0.9547403);
+      assert.equal(publicos.get('in_seed_a-90').latitude, null);
+    } finally {
+      await server.stop();
+    }
+  });
+
   it('las viviendas inundadas de cada isla suman el total', () => {
     const [total, huacas, pongalillo] = registro('v-87').summary.match(/\d+/g)!.map(Number);
     assert.equal(huacas + pongalillo, total);
