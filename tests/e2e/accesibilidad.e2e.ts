@@ -17,7 +17,7 @@ for (const rol of ['visitante', 'super_admin'] as const) {
   test(`ACC-01 · Todo control tiene nombre (${rol})`, async ({ page, abrir, entrar }) => {
     test.slow();
     if (rol !== 'visitante') await entrar(rol);
-    for (const hash of rol === 'visitante' ? [...PUBLICAS, ...PANEL] : PANEL) {
+    for (const hash of rol === 'visitante' ? [...PUBLICAS, 'mi-donacion', ...PANEL] : PANEL) {
       await test.step(`#${hash}`, async () => {
         await abrir(hash);
         await page.waitForLoadState('networkidle');

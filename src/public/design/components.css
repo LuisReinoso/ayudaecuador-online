@@ -580,3 +580,18 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
 html[data-motion='reduced'] :is(.pub, .pub *, .pub *::before, .pub *::after) { animation: none !important; transition: none !important; }
 /* Mientras se pregunta, deja sitio para llegar al final de la página. */
 .pub:has(.pub-ask) .pub-footer { padding-bottom: 14rem; }
+
+/* ---------- QR de una donación ---------- */
+.pub-tickets { display: grid; gap: var(--pub-s5); }
+.pub-ticket { padding-top: var(--pub-s4); border-top: 1px solid var(--pub-line); max-width: 40rem; }
+.pub-ticket__code { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pub-s4); }
+.pub-ticket__code > img { background: #fff; border-radius: 8px; }
+.pub-ticket__code > div { flex: 1 1 14rem; justify-items: start; }
+.pub-labels { display: none; }
+@media print {
+  body.printing-labels > :not(.pub-labels) { display: none !important; }
+  body.printing-labels > .pub-labels { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 80mm; background: #fff; color: #000; font: 10pt/1.35 system-ui, sans-serif; }
+  .pub-labels__one { display: grid; align-content: center; justify-items: center; gap: 1.5mm; padding: 4mm; border: 1px dashed #999; text-align: center; break-inside: avoid; }
+  .pub-labels__one img { width: 44mm; height: 44mm; }
+  .pub-labels__one p { margin: 0; }
+}

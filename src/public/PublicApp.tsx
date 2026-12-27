@@ -28,6 +28,7 @@ const Privacy = lazy(() => import('./Privacy'));
 const Provincia = lazy(() => import('./views/Provincia'));
 const DiaPorDia = lazy(() => import('./views/DiaPorDia'));
 const Datos = lazy(() => import('./views/Datos'));
+const MiDonacion = lazy(() => import('./views/MiDonacion'));
 const Terminos = lazy(() => import('./views/Terminos'));
 const Privacidad = lazy(() => import('./views/Privacidad'));
 
@@ -37,6 +38,7 @@ export const PUBLIC_VIEWS = {
   seguimiento: 'Consultar mi pedido',
   'donde-hay-ayuda': 'Dónde hay ayuda',
   donar: 'Quiero donar',
+  'mi-donacion': 'Un QR para tu donación',
   reportar: 'Reportar',
   mapa: 'Información',
   datos: 'Datos',
@@ -175,6 +177,7 @@ export default function PublicApp({ view, packet }: { view: PublicView; packet?:
               {view === 'reportar' && <ReportForm key="reporte" kind="reporte" />}
               {view === 'donde-hay-ayuda' && <DondeHayAyuda near={near} />}
               {view === 'donar' && <Donar near={near} />}
+              {view === 'mi-donacion' && <Suspense fallback={<p role="status">Cargando…</p>}><MiDonacion /></Suspense>}
               {TOPIC_OF[view] && <Mapa key={view} near={near} initial={TOPIC_OF[view]} province={province} onProvince={setProvince} />}
               {view === 'provincias' && <Suspense fallback={<p role="status">Cargando…</p>}><Provincia province={province} onProvince={setProvince} /></Suspense>}
               {view === 'dia-por-dia' && <Suspense fallback={<p role="status">Cargando…</p>}><DiaPorDia near={near} province={province} onProvince={setProvince} /></Suspense>}

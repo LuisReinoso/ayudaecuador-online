@@ -183,6 +183,13 @@ Nada de esto pide una cuenta. Cómo se usan: [README](README.md).
 - **Pasos:** abrir «Dónde hay ayuda» y elegir «Dónde dormir». Mirar la lista y abrir el grupo del final. Repetir en «Información», tema «Albergues». Con más de 10 albergues en el país, tocar una provincia de la tabla.
 - **Resultado esperado:** los confirmados en los últimos 2 días van primero y dicen «Abierto al…» con el día. Cada uno tiene el dibujo de su edificio, su nombre y el cantón; la dirección sale al tocarlo. Los demás van juntos al final, cerrados, con el número y la explicación de por qué están aparte. Ninguno desaparece. Con más de 10 en todo el país sale una tabla: provincia, cantones, cuántos hay y de qué día es lo último; al tocar una, quedan los suyos. Con la ubicación activada no hay tabla, porque la lista va por cercanía.
 
+## PUB-32 · Poner un QR en mi donación
+
+- **Rol:** visitante
+- **Cubre:** `#mi-donacion`
+- **Pasos:** en «Quiero donar», tocar «Crear mi QR». Enviar vacío. Elegir agua, escribir qué y cuánto, la provincia de salida, la del centro y el centro, y dejar «Anónimo». Crear el QR, imprimir las etiquetas y recargar la página. Abrir el enlace del QR en otro teléfono, sin cuenta. Con el equipo, registrar la recepción y volver a mirar.
+- **Resultado esperado:** no pide cuenta, teléfono ni correo. Vacío, marca lo que falta. Solo salen centros de esa provincia que reciben agua. Sale el código QR con su folio y «Todavía no llega», y sigue ahí al recargar. En el papel salen seis etiquetas en una hoja, sin el resto de la app. Quien escanea ve a dónde va, sin saber quién la envió ni qué escribió. Cuando el centro la recibe, las dos personas ven «¡Llegó!».
+
 ## PUB-20 · Consultar mi pedido en privado
 
 - **Rol:** visitante
