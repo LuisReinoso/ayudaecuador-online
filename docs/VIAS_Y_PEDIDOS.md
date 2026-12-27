@@ -36,3 +36,11 @@ Los datos son un corte. La app muestra cada registro con su antigüedad y, pasad
 - **`n-22`:** falta agua potable en el barrio 15 de Septiembre. El pedido es de una vecina; no se dice quién es ni se enlaza su historia. La fuente enlazada es una nota de prensa que dice lo mismo.
 - **`v-39`:** socavón en el malecón Jaime Chávez Gutiérrez, con paso. Lo reporta un medio local.
 - Ninguno lleva punto: las fuentes nombran un barrio, una avenida y una ciudad, no un lugar exacto. Los comprueba `tests/manabi-23-dic.test.ts`.
+
+## Puentes de Progreso (26 de diciembre)
+
+`v-81` reúne los tres pasos dañados en la parroquia Juan Gómez Rendón, conocida como Progreso, en Guayaquil.
+
+- **Fuente.** El Universo: el colapso de dos puentes (25 de diciembre, 15:19) y los trabajos en tres pasos (26, 15:36).
+- **Sigue cerrada.** Las autoridades esperaban abrir al menos uno, pero no dijeron que ya estuviera abierto. Cuando lo confirmen, se cambia el estado.
+- **Sin punto.** Las notas no nombran los recintos. El mapa pinta la parroquia.

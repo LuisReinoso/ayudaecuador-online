@@ -1876,6 +1876,18 @@ export const EL_NINO_2026_RECORDS: CuratedTimelineRecord[] = [
     source_name: 'El Universo', source_uri: 'https://www.eluniverso.com/comunidad/guayaquil/socavon-se-registra-en-una-via-de-progreso-tras-fuerte-lluvia-nota/',
     published_at: '2026-12-25T12:33:32-05:00', is_public: true,
   },
+  {
+    id: 'v-81', category: 'via', title: 'Progreso (Guayaquil): dos puentes para vehículos y uno peatonal, sin paso',
+    summary: 'Dos puentes colapsaron el 25 de diciembre por la crecida del río y dejaron recintos incomunicados. El 26 trabajaban en tres pasos, dos para vehículos y uno peatonal, y esperaban abrir al menos uno pronto. Las notas no dicen en qué recintos: pregunta antes de ir.',
+    province: 'Guayas', city: 'Juan Gómez Rendón', address_or_ref: 'Parroquia Progreso (Juan Gómez Rendón)',
+    public_contact: null, operating_hours: null, items_or_capacity: '3 puentes',
+    confidence: 'alta', verification_status: 'reportado_medio', needs_verification: false,
+    verification_note: null, alternate_route: null, operational_status: 'cerrada_total',
+    location_precision: 'ciudad', dpa_canton: '0901', dpa_parroquia: '090152',
+    source_name: 'El Universo', source_uri: 'https://www.eluniverso.com/comunidad/guayaquil/tres-puentes-afectados-por-las-lluvias-estan-en-proceso-de-recuperacion-en-progreso-nota/',
+    published_at: '2026-12-26T15:36:44-05:00',
+    earlier: [{ title: 'Progreso (Guayaquil): colapsaron dos puentes y hay recintos incomunicados', source_name: 'El Universo', source_uri: 'https://www.eluniverso.com/comunidad/guayaquil/con-helicoptero-las-fuerzas-armadas-rescatan-a-cuatro-personas-atrapadas-en-sector-inundado-de-progreso-nota/', published_at: '2026-12-25T15:19:23-05:00' }], is_public: true,
+  },
 
   // ── 3 Casos protegidos (SOLO Fase 2, jamás en APIs/RSS/.lnd públicos) ────
   {
