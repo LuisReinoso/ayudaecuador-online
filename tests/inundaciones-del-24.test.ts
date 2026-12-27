@@ -68,9 +68,8 @@ describe('inundaciones y vías cerradas del 24 de diciembre', { timeout: 60000 }
 
       const vistas = new Map(readReviewed(body).alertas.map((i) => [i.id, i]));
       const mareas = vistas.get('in_seed_v-38')!;
-      assert.deepEqual(mareas.provinces, []);
-      assert.match(mareas.sub, /^Costa y Galápagos\. /);
-      assert.match(mareas.text!, /26 de diciembre a las 21:21/);
+      assert.deepEqual(mareas.provinces, ['Guayas']);
+      for (const marea of [/4,72 metros el 27 a las 22:07/, /4,74 el 28 a las 22:52/, /4,73 el 29 a las 23:39/]) assert.match(mareas.text!, marea);
       assert.deepEqual(vistas.get('in_seed_v-36')!.provinces, ['Guayas']);
       assert.ok(vistas.get('in_seed_v-36')!.zone);
     } finally {

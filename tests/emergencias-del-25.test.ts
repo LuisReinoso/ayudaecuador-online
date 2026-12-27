@@ -106,7 +106,8 @@ describe('emergencias del 25 de diciembre', { timeout: 60000 }, () => {
   it('Guayaquil queda al día y conserva el aviso anterior', () => {
     const r = registros.get('v-26')!;
     assert.match(r.published_at, /^2026-12-26T/);
-    assert.match(r.summary, /21:21/);
+    assert.match(r.summary, /El 27 la marea alta es a las 09:32 y a las 22:07/);
+    assert.doesNotMatch(`${r.title} ${r.summary}`, /21:21|la mayor/, 'la marea del 26 ya pasó y no era la mayor');
     assert.deepEqual(r.earlier!.map((e) => e.source_name), ['El Universo', 'ECU 911']);
     assert.ok(r.earlier![0].published_at < r.published_at);
   });
