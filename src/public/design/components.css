@@ -403,7 +403,7 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
 .pub-rainmap .pub-rain svg { max-width: none; max-height: 62dvh; }
 .pub-rainmap .pub-rain, .pub-rainland { animation: pub-near 0.25s ease-out; }
 @keyframes pub-near { from { opacity: 0; transform: scale(0.94); } }
-.pub-rain .pub-rain__on { fill: none; stroke: var(--pub-ink); stroke-width: 3.5; stroke-linejoin: round; pointer-events: none; }
+.pub-rain .pub-rain__on { fill: none; stroke: var(--pub-ink); stroke-width: 2.25; stroke-linejoin: round; pointer-events: none; }
 .pub-rainland__city { pointer-events: none; }
 .pub-rainland__city circle { fill: var(--pub-ink); stroke: var(--pub-ground); stroke-width: 1.5; }
 .pub-rainland__city text { fill: var(--pub-ink); font-size: 23px; font-weight: 700; dominant-baseline: central; stroke: var(--pub-ground); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
@@ -435,9 +435,10 @@ ol.pub-notes { gap: var(--pub-s4); padding-left: 1.5rem; list-style: decimal; }
 .pub-rainplaces { display: grid; gap: var(--pub-s2); }
 .pub-rain { margin: 0; }
 .pub-rain svg { display: block; width: 100%; max-width: 27rem; height: auto; }
-.pub-rain__line, .pub-rain__edge { fill: none; stroke-linejoin: round; }
-.pub-rain__line { stroke: var(--pub-ground); stroke-width: 1.25; }
-.pub-rain__edge { stroke: var(--pub-ink); stroke-width: 1.5; }
+/* El grosor no crece con el dibujo: en una computadora las líneas quedaban toscas. */
+.pub-rain__line, .pub-rain__edge, .pub-rain__on { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.pub-rain__line { stroke: var(--pub-ground); stroke-width: 1; }
+.pub-rain__edge { stroke: var(--pub-ink); stroke-width: 1; }
 .pub-rain text { fill: var(--pub-ink); font-size: 14px; font-weight: 700; text-anchor: middle; dominant-baseline: central; stroke: var(--pub-ground); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; }
 .pub-rain__key { flex: none; width: 1.1rem; height: 1.1rem; border: 1.5px solid var(--pub-ink); border-radius: 0.25rem; }
 .pub-rain--bajo { fill: var(--pub-rain-low); background: var(--pub-rain-low); }
