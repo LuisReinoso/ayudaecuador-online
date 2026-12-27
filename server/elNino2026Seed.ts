@@ -1759,7 +1759,7 @@ export const EL_NINO_2026_RECORDS: CuratedTimelineRecord[] = [
   },
   {
     id: 'v-83', category: 'alerta', title: 'Derrame en la Refinería de Esmeraldas: cuidado con el agua del río Teaone',
-    summary: 'Un deslizamiento hundió dos piscinas de residuos de petróleo en la refinería. Petroecuador recuperó unos 36.000 galones, puso barreras y vigila el río Teaone. No ha dicho si el derrame llegó al río. No toques ni uses agua con manchas u olor a combustible.',
+    summary: 'Un deslizamiento hundió dos piscinas de residuos de petróleo en la refinería. Petroecuador recuperó unos 36.000 galones y puso barreras. El Ministerio de Ambiente y Energía dijo que contuvo el derrame en el río Teaone. No toques ni uses agua con manchas u olor a combustible.',
     province: 'Esmeraldas', city: 'Esmeraldas', address_or_ref: 'Refinería de Esmeraldas',
     public_contact: null, operating_hours: null, items_or_capacity: null,
     confidence: 'alta', verification_status: 'reportado_medio', needs_verification: false,
